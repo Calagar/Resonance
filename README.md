@@ -14,6 +14,8 @@ Add real songs, character performances, inner music and cinematic soundtracks to
 
 Both parts are required:
 
+For the easiest download, get the **[complete ZIP package](https://github.com/Calagar/Resonance/archive/refs/heads/main.zip)** and extract it. The importable `.naiscript` file and the Tampermonkey `.user.js` file are both in its top-level folder.
+
 | Part | Version | File |
 | --- | --- | --- |
 | Native Bridge, imported inside NovelAI | 0.7.17-alpha | [Download .naiscript](https://raw.githubusercontent.com/Calagar/Resonance/main/Resonance-Native-Bridge.naiscript) |
