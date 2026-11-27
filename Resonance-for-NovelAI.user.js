@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name         Resonance for NovelAI
 // @namespace    novelai.resonance
-// @version      0.7.18-alpha
+// @version      0.7.19-alpha
 // @description  Music. Characters. Memories.
 // @author       Adam Sas
 // @copyright    2026 Adam Sas
@@ -19,7 +19,7 @@
 
 /*
  * Resonance for NovelAI — Tampermonkey
- * Version: 0.7.18-alpha
+ * Version: 0.7.19-alpha
  * Author: Adam Sas
  * Copyright (c) 2026 Adam Sas. All rights reserved.
  * Support: https://buymeacoffee.com/calagar
@@ -154,7 +154,7 @@
     };
 
     const showError = error => window.alert(
-        "Resonance 0.7.18-alpha: " +
+        "Resonance 0.7.19-alpha: " +
         String(error?.message || error)
     );
 
@@ -163,7 +163,7 @@
         if (typeof GM_registerMenuCommand === "function") {
 
             GM_registerMenuCommand(
-                "Open Resonance 0.7.18-alpha",
+                "Open Resonance 0.7.19-alpha",
                 () => {
 
                     try {
@@ -205,7 +205,7 @@
 
     "use strict";
 
-    const VERSION = "0.7.18-alpha";
+    const VERSION = "0.7.19-alpha";
     const MAX_PARTICIPANTS = 20;
 
     const SEND = 'button[aria-label="Send"]';
@@ -455,6 +455,13 @@
         throw new Error("NovelAI did not switch to DO mode. Select DO, then try Insert again.");
     }
 
+    function releaseToolbar(toolbar) {
+
+        delete toolbar.dataset.resonanceInline;
+        toolbar.querySelectorAll('[data-resonance-group="true"]')
+            .forEach(node => delete node.dataset.resonanceGroup);
+    }
+
     function mountInToolbar() {
 
         const viewport = window.visualViewport;
@@ -479,7 +486,7 @@
         if (!toolbar) {
 
             if (mountedToolbar) {
-                delete mountedToolbar.dataset.resonanceWrap;
+                releaseToolbar(mountedToolbar);
                 mountedToolbar = null;
             }
 
@@ -491,20 +498,25 @@
         }
 
         if (mountedToolbar && mountedToolbar !== toolbar) {
-            delete mountedToolbar.dataset.resonanceWrap;
+            releaseToolbar(mountedToolbar);
         }
 
         mountedToolbar = toolbar;
 
-        const history = [...toolbar.children].find(node =>
-            node.classList.contains("undo-redo")
-        );
+        const say = toolbar.querySelector('[aria-label="Switch to SAY mode"]');
+        const group = say.parentElement;
+
+        toolbar.dataset.resonanceInline = "true";
+
+        // The mobile toolbar nests SAY and Retry inside another flex group.
+        // Keep the launcher beside SAY in both native toolbar structures.
+        group.dataset.resonanceGroup = "true";
 
         if (
-            root.parentElement !== toolbar ||
-            history && root.nextElementSibling !== history
+            root.parentElement !== group ||
+            say.nextElementSibling !== root
         ) {
-            toolbar.insertBefore(root, history || null);
+            group.insertBefore(root, say.nextSibling);
         }
 
         return toolbar;
@@ -512,12 +524,16 @@
 
     function fitToolbar(toolbar) {
 
-        delete toolbar.dataset.resonanceWrap;
+        root.dataset.compact = "false";
+
+        if (!toolbar.querySelector(':scope > .undo-redo')) {
+            root.dataset.compact = "true";
+            return;
+        }
 
         const style = getComputedStyle(toolbar);
         const children = [...toolbar.children];
-        const peersWidth = children
-            .filter(node => node !== root)
+        const required = children
             .reduce((width, node) => {
 
                 const bounds = node.getBoundingClientRect();
@@ -526,19 +542,14 @@
                 return width + Math.max(bounds.width, node.scrollWidth) +
                     (parseFloat(spacing.marginLeft) || 0) +
                     (parseFloat(spacing.marginRight) || 0);
-            }, 0);
+            }, 0) +
+            (parseFloat(style.columnGap) || 0) * (children.length - 1);
 
         const available = toolbar.clientWidth -
             (parseFloat(style.paddingLeft) || 0) -
             (parseFloat(style.paddingRight) || 0);
-        const launcherStyle = getComputedStyle(root);
-        const required = peersWidth + root.getBoundingClientRect().width +
-            (parseFloat(launcherStyle.marginLeft) || 0) +
-            (parseFloat(launcherStyle.marginRight) || 0) +
-            (parseFloat(style.columnGap) || 0) * (children.length - 1);
-
         if (required > available + 1) {
-            toolbar.dataset.resonanceWrap = "true";
+            root.dataset.compact = "true";
         }
     }
 
@@ -823,22 +834,36 @@
             display:inline;
         }
 
-        .conversation-controls[data-resonance-wrap="true"] {
-            /* Reserve the full second row in NovelAI's column flex layout. */
+        .conversation-controls[data-resonance-inline="true"] {
             flex:0 0 auto!important;
             flex-wrap:wrap!important;
-            align-content:flex-start!important;
             height:auto!important;
             min-height:44px;
-            row-gap:6px!important;
         }
 
-        .conversation-controls[data-resonance-wrap="true"] > #res-root {
-            order:3;
-            flex:0 0 100%!important;
-            width:100%!important;
-            justify-content:center;
-            margin:0!important;
+        .conversation-controls[data-resonance-inline="true"] > * {
+            flex-shrink:0!important;
+        }
+
+        .conversation-controls[data-resonance-inline="true"]
+        [data-resonance-group="true"] {
+            flex-wrap:nowrap!important;
+            align-items:center!important;
+            min-width:max-content!important;
+        }
+
+        #res-root[data-placement="native-toolbar"][data-compact="true"],
+        #res-root[data-placement="native-toolbar"][data-compact="true"] #res-toggle {
+            width:44px!important;
+        }
+
+        #res-root[data-placement="native-toolbar"][data-compact="true"] #res-toggle {
+            gap:0;
+            padding:0;
+        }
+
+        #res-root[data-placement="native-toolbar"][data-compact="true"] #res-toggle-label {
+            display:none;
         }
 
         #res-toggle {

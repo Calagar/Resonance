@@ -8,7 +8,7 @@ const userscript = readFileSync(new URL('../Resonance-for-NovelAI.user.js', impo
 assert.match(native, /^\/\*---\ncompatibilityVersion: naiscript-1\.0\n/);
 assert.match(native, /\nversion: 0\.7\.17-alpha\n/);
 assert.match(native, /const VERSION = "0\.7\.17-alpha";/);
-assert.match(userscript, /@version\s+0\.7\.18-alpha/);
+assert.match(userscript, /@version\s+0\.7\.19-alpha/);
 assert.match(userscript, /@namespace\s+novelai\.resonance/);
 assert.doesNotMatch(userscript, /\bPlayer\b/);
 new Script(userscript);

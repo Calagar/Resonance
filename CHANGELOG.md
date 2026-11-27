@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.19-alpha — 2026-11-27
+
+- Place Resonance directly after SAY in the native desktop and mobile toolbar groups.
+- Collapse to a 44-pixel waveform icon in the mobile toolbar or when the full label would overflow; restore the label when space returns. Keep the icon beside SAY without a separate launcher row. Allow the native groups to reflow at extremely narrow widths and preserve overflow for native popup menus.
+- Check 16 successive 320–1280 CSS-pixel size changes, editor-only width changes, icon clicks, popup bounds and delayed toolbar loading in local browser fixtures.
+- Keep Native Bridge at 0.7.17-alpha. Live companion execution, generation and physical phone operation remain unverified.
+
 ## 0.7.18-alpha — 2026-11-27
 
 - Fix the toolbar button extending below the editor after resizing to a narrow window. Reserve the full height of the wrapped toolbar inside NovelAI’s column flex layout.

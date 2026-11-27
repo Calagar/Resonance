@@ -1,6 +1,6 @@
 # Resonance — Setup & User Guide
 
-Native Bridge 0.7.17-alpha · Tampermonkey 0.7.18-alpha · Adam Sas
+Native Bridge 0.7.17-alpha · Tampermonkey 0.7.19-alpha · Adam Sas
 
 Add songs, performances, inner music and cinematic soundtracks to NovelAI stories. Requires the companion Tampermonkey script.
 
@@ -38,13 +38,13 @@ Native script setup: [NovelAI scripting guide](https://docs.novelai.net/en/scrip
 
 Resonance appears only in an open story. The launcher and panel stay hidden on the NovelAI dashboard and close when you leave the story. During loading, the button stays hidden until the bottom toolbar is ready, then appears directly in its final position. It also stays hidden while the toolbar is being rebuilt.
 
-Click the **Resonance** button to open the panel. It includes the waveform icon and full name and is part of the editor’s bottom toolbar, between the mode controls and undo/redo controls. It stays there in both DO and SAY mode. On narrow screens it wraps within the toolbar when needed. The button waits for the toolbar instead of appearing in a screen corner during loading. Search by song title or artist and select a recording. Choose a **Music mode**, such as acoustic singing, a duet, instrumental music, radio or headphones.
+Click the **Resonance** button to open the panel. It sits directly after SAY in the editor’s bottom toolbar. With enough room it shows the waveform icon and full name. In the mobile toolbar or when space is limited, only the icon remains in the same row; the label returns automatically when there is enough room. The button waits for the toolbar instead of appearing in a screen corner during loading. Search by song title or artist and select a recording. Choose a **Music mode**, such as acoustic singing, a duet, instrumental music, radio or headphones.
 
 **Music in the mind:** the song is remembered or imagined by the character identified in your action. It makes no external sound, and other characters cannot hear or react to it. **Cinematic soundtrack:** the song is background score for the narration, like music in a film. The characters cannot hear it, and no singer, instrument or playback device is required in the scene.
 
 ![Full Resonance button inside the supplied conversation toolbar layout](images/Resonance-desktop-toolbar-preview.png)
 
-*Local reconstruction using the supplied toolbar markup. The labeled button sits before the undo/redo controls and moves with the editor; it is not a live NovelAI screenshot.*
+*Local reconstruction using the supplied toolbar markup. The labeled button sits after SAY and moves with the editor; it is not a live NovelAI screenshot.*
 
 ![Cinematic soundtrack mode and its explanation in Resonance 0.7.12-alpha](images/Resonance-guide-04-soundtrack.png)
 
@@ -89,7 +89,7 @@ With lyrics supplied, the Native Bridge asks for one brief, exact lyric fragment
 
 ## 07. Use Resonance on a phone
 
-Use **Native Bridge 0.7.17-alpha** with **Tampermonkey userscript 0.7.18-alpha**. The userscript includes the phone layout. Transfer the supplied script files to your phone so you can copy their full contents into the appropriate editors.
+Use **Native Bridge 0.7.17-alpha** with **Tampermonkey userscript 0.7.19-alpha**. The userscript includes the phone layout. Transfer the supplied script files to your phone so you can copy their full contents into the appropriate editors.
 
 **The two parts are installed separately.** The Native Bridge is saved inside NovelAI, at account or story level. Tampermonkey and its Resonance userscript must also be installed in the browser you use on the phone; installing them on your computer does not install them on the phone.
 
@@ -110,20 +110,20 @@ Use **Native Bridge 0.7.17-alpha** with **Tampermonkey userscript 0.7.18-alpha**
 
 1. Open your story and confirm that **Native Bridge 0.7.17-alpha** is enabled. Use the **User Scripts** window in the goose menu or the Advanced tab. If it is missing, import the supplied `Resonance-Native-Bridge.naiscript` file there. If you saved it as a story script on your computer, open that same story.
 2. Allow **Lorebook editing** when Resonance requests it for musical memory saving.
-3. Select **Text Adventure → DO mode** and reload the whole page. Look for the labeled **Resonance** button in the bottom editor toolbar. On narrow screens it has its own row with enough height for the whole button. Wait for the bottom toolbar to finish loading; the button appears only there. Start in a normal browser tab.
+3. Select **Text Adventure → DO mode** and reload the whole page. Look for the labeled **Resonance** button in the bottom editor toolbar. On narrow screens it becomes a waveform icon immediately after SAY, in the same row. Wait for the bottom toolbar to finish loading; the button appears only there. Start in a normal browser tab.
 4. Choose a song, optionally add participants, and write your DO action. Tap **Insert**, then NovelAI’s **Send**. The workflow is the same as on a computer.
 
-The phone panel fits the visible screen area and provides larger touch controls. Scroll inside the panel to reach the lower options and Insert button.
+The phone panel fits the visible screen area and provides larger touch controls. Scroll inside the panel to reach the lower options and Insert button. If the screen is too narrow for all native controls, the native groups can reflow while the Resonance icon stays beside SAY; the launcher never gets its own separate row.
 
 ![Resonance phone panel in a 390-pixel-wide touch browser emulation](images/Resonance-mobile-preview.png)
 
 *Phone layout preview with sample character data. This was rendered in desktop browser emulation, not captured on a physical phone.*
 
-![Fully visible Resonance button below the native controls in a reconstructed mobile toolbar](images/Resonance-mobile-toolbar-preview.png)
+![Compact Resonance icon directly after SAY in a reconstructed mobile toolbar](images/Resonance-mobile-toolbar-preview.png)
 
-*Version 0.7.18-alpha in a local reconstruction of the mobile toolbar inspected on live NovelAI. The extra row reserves its full height, keeping the button inside the editor after resizing. Actual Firefox Android operation is not yet confirmed.*
+*Version 0.7.19-alpha in a local reconstruction of the mobile toolbar inspected on live NovelAI. The launcher collapses to its waveform icon beside SAY without creating a separate Resonance row. Actual Firefox Android operation is not yet confirmed.*
 
-If the icon is still missing, open Tampermonkey’s menu on the NovelAI page and choose **Open Resonance 0.7.18-alpha**. It opens the panel after successful initialization, or shows the captured startup error. Report the exact message. If this menu item is missing too, first check whether the current userscript is executing on that tab; the Native Bridge version shown inside NovelAI does not confirm that. [Tampermonkey menu command reference](https://www.tampermonkey.net/documentation.php?q=GM_registerMenuCommand).
+If the icon is still missing, open Tampermonkey’s menu on the NovelAI page and choose **Open Resonance 0.7.19-alpha**. It opens the panel after successful initialization, or shows the captured startup error. Report the exact message. If this menu item is missing too, first check whether the current userscript is executing on that tab; the Native Bridge version shown inside NovelAI does not confirm that. [Tampermonkey menu command reference](https://www.tampermonkey.net/documentation.php?q=GM_registerMenuCommand).
 
 ### What about mobile Chrome?
 
@@ -131,7 +131,7 @@ If the icon is still missing, open Tampermonkey’s menu on the NovelAI page and
 
 For this release, use Firefox on Android or Safari on iPhone as described above. A separate Chrome-only song selector with copy-and-paste commands has not been implemented and is not included in the package.
 
-**Phone testing status:** the live NovelAI page was inspected at desktop and mobile viewport widths, including 390 CSS pixels. The companion is not installed in that inspection browser. A local reconstruction of the observed desktop/mobile toolbar passed 14 successive size changes between 320 and 1280 CSS pixels, including clicks and popup bounds. Physical phones, Firefox for Android, iOS Safari and live companion operation remain unverified.
+**Phone testing status:** the live NovelAI page was inspected at desktop and mobile viewport widths, including 390 CSS pixels. The companion is not installed in that inspection browser. A local reconstruction of the observed desktop/mobile toolbar passed 16 successive size changes between 320 and 1280 CSS pixels, including icon collapse, label restoration, clicks and popup bounds, plus editor-only width changes. Physical phones, Firefox for Android, iOS Safari and live companion operation remain unverified.
 
 ## 08. If something is missing
 
@@ -142,7 +142,7 @@ For this release, use Firefox on Android or Safari on iPhone as described above.
 
 Resonance supplies musical text context for the next generation. Audio playback is not included. Search and lyric availability depend on MusicBrainz and LRCLIB.
 
-**Visible RES_SYNC_BEGIN data or a missing phone button:** update the phone’s Tampermonkey script to 0.7.18-alpha, save it, keep one copy enabled, and reload the entire NovelAI page. This version accepts input and textarea action fields, keeps the launcher hidden until the editor toolbar is available, and hides valid internal sync packets even while the action field is unavailable. Editable story and source text is intentionally left untouched.
+**Visible RES_SYNC_BEGIN data or a missing phone button:** update the phone’s Tampermonkey script to 0.7.19-alpha, save it, keep one copy enabled, and reload the entire NovelAI page. This version accepts input and textarea action fields, keeps the launcher hidden until the editor toolbar is available, and hides valid internal sync packets even while the action field is unavailable. Editable story and source text is intentionally left untouched.
 
 <small>Resonance screenshots show the real userscript interface rendered locally with fictional sample data. Desktop examples show the earlier 0.7.6-alpha interface; the phone preview shows 0.7.12-alpha. They are illustrations, not proof of a live NovelAI test. The live toolbar structure was inspected on 27 November 2026; the patched companion and generation have not been tested on that live page. Tampermonkey setup instructions link to its official documentation. Setup references checked on 26 November 2026.</small>
 
