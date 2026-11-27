@@ -1,0 +1,15 @@
+{
+  "name": "resonance-for-novelai",
+  "version": "0.7.17-alpha",
+  "private": true,
+  "type": "module",
+  "description": "Music, characters and musical memories for NovelAI.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Calagar/Resonance.git"
+  },
+  "scripts": {
+    "test": "node scripts/check.mjs && node --test tests/*.test.mjs"
+  }
+}

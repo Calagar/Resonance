@@ -1,0 +1,155 @@
+# Resonance — Setup & User Guide
+
+Native Bridge 0.7.17-alpha · Tampermonkey 0.7.17-alpha · Adam Sas
+
+Add songs, performances, inner music and cinematic soundtracks to NovelAI stories. Requires the companion Tampermonkey script.
+
+## Alpha status
+
+The recurring report of Insert remaining disabled for a later song is still under investigation. This release passed local browser fixtures and Native API simulations; live NovelAI and physical phone validation remain pending. If Insert is unavailable, select DO manually and check that the action field is editable.
+
+## 01. Set up Tampermonkey on a computer
+
+1. Install the standard **Tampermonkey** extension for your browser from [tampermonkey.net](https://www.tampermonkey.net/). The beta version is not required.
+2. In **desktop Chrome 138 or newer**, right-click the Tampermonkey toolbar icon and choose **Manage extension**. Enable **Allow User Scripts**. [Official permission guide](https://www.tampermonkey.net/faq.php?locale=en&q=Q209).
+3. In **Edge or older Chromium browsers**, use the browser-specific instructions in that guide; where required, open `edge://extensions` or `chrome://extensions` and enable **Developer mode**. Firefox does not use Chrome’s toggle.
+4. Keep Tampermonkey enabled and allow it to run on **novelai.net**. Reload NovelAI after changing these settings.
+
+## 02. Install the Resonance userscript
+
+1. Open the Tampermonkey menu and choose **Dashboard**.
+2. Click the **+** tab / **Add a new script** option.
+3. Select and replace all template code with the complete contents of `Resonance-for-NovelAI.user.js`, including the metadata at the top.
+4. Use the editor’s **Save** command. In the dashboard, confirm that **Resonance for NovelAI** is enabled. Keep one enabled copy of Resonance.
+5. Reload NovelAI. If Tampermonkey asks about external connections, the script uses **musicbrainz.org** for song search and **lrclib.net** for lyrics.
+
+The paste-and-save installation flow is covered in the [official Tampermonkey installation instructions](https://www.tampermonkey.net/faq.php?locale=en&q=Q102). Other Tampermonkey options can stay at their defaults.
+
+## 03. Enable the Native Bridge in NovelAI
+
+1. Open a story and press **Alt+X** to open NovelAI’s **User Scripts** window. You can also find it in the left sidebar’s goose menu or the right sidebar’s Advanced tab.
+2. Download [Resonance-Native-Bridge.naiscript](../Resonance-Native-Bridge.naiscript), import it through the User Scripts window, and enable it. Keep one enabled copy of the Native Bridge.
+3. Choose **Story** to use it only in this story, or **Account** to load it across your stories. Use one enabled Native Bridge for the current story.
+4. Allow the required **Lorebook editing permission (`lorebookEdit`)** for musical memories. Open **Text Adventure** and select **DO** mode.
+
+Native script setup: [NovelAI scripting guide](https://docs.novelai.net/en/scripting/introduction/). Lorebook editing permission: [NovelAI Lorebook API](https://docs.novelai.net/en/scripting/lorebook-api/).
+
+## 04. Find a song and choose a mode
+
+Resonance appears only in an open story. The launcher and panel stay hidden on the NovelAI dashboard and close when you leave the story. During loading, the button stays hidden until the bottom toolbar is ready, then appears directly in its final position. It also stays hidden while the toolbar is being rebuilt.
+
+Click the **Resonance** button to open the panel. It includes the waveform icon and full name and is part of the editor’s bottom toolbar, between the mode controls and undo/redo controls. It stays there in both DO and SAY mode. On narrow screens it wraps within the toolbar when needed. The button waits for the toolbar instead of appearing in a screen corner during loading. Search by song title or artist and select a recording. Choose a **Music mode**, such as acoustic singing, a duet, instrumental music, radio or headphones.
+
+**Music in the mind:** the song is remembered or imagined by the character identified in your action. It makes no external sound, and other characters cannot hear or react to it. **Cinematic soundtrack:** the song is background score for the narration, like music in a film. The characters cannot hear it, and no singer, instrument or playback device is required in the scene.
+
+![Full Resonance button inside the supplied conversation toolbar layout](images/Resonance-desktop-toolbar-preview.png)
+
+*Local reconstruction using the supplied toolbar markup. The labeled button sits before the undo/redo controls and moves with the editor; it is not a live NovelAI screenshot.*
+
+![Cinematic soundtrack mode and its explanation in Resonance 0.7.12-alpha](images/Resonance-guide-04-soundtrack.png)
+
+*Choose Cinematic soundtrack for a film-style background score that the characters cannot hear. Local interface preview with fictional sample data.*
+
+![Music in the mind mode and its explanation in Resonance 0.7.12-alpha](images/Resonance-guide-05-inner-music.png)
+
+*Choose Music in the mind for remembered or imagined music. Identify the experiencer in your action. Local interface preview.*
+
+> I walk into the abandoned station as the selected track underscores the scene, like a film soundtrack.
+
+![Resonance panel with a selected sample song and acoustic singing mode](images/Resonance-guide-01-song.png)
+
+*Example: select a song, then choose how the music enters the scene.*
+
+## 05. Add characters if you want
+
+Click **Refresh** to load detected Lorebook characters. Generation must be idle and the DO input must be empty. Use **Character category** to filter the list, then choose **Add participant** or **Add listener**. Browse characters or enter a name manually. **Musical roles are optional in every mode.** Leave **No assigned role — follow the action** selected when the character is simply present or the action already explains their involvement. Choose a musical role only when it fits the scene. Changing the mode does not change an assigned role.
+
+**Participants are optional.** Leave both lists empty when your DO action already describes the scene. Resonance never adds Player automatically. A real Lorebook character named Player can still appear if detected.
+
+![Resonance panel with Mira as performer and Elias as listener](images/Resonance-guide-02-characters.png)
+
+*Example characters: Mira performs; Elias listens. Up to 20 participants can be added across both groups.*
+
+## 06. Write your action and send
+
+1. Choose whether to include lyrics. You can review or edit the reference under **Lyrics & recording variants**. Only include lyrics you are authorized to use.
+2. Leave **Save musical memory to Lorebook** checked if you want to save the completed scene in the **Musical Memories** category.
+3. Write your character’s action in **Your action (DO)**. Insert converts English first-person narration to second person, for example `I am listening to my song` becomes `You are listening to your song`. Quoted dialogue is preserved.
+4. Click **Insert**. If NovelAI is in SAY mode, Resonance automatically selects DO and waits for the DO field before inserting. Resonance prepares a `/res` command in NovelAI’s DO input. Review it, then press **Send** to generate the scene.
+
+The memory is saved after the generated response finishes, not when the checkbox is selected or Insert is pressed. Look in **Musical Memories** for **song title — Musical scene**. The Native Bridge displays a save confirmation or an error. For cinematic soundtracks, the entry explicitly says the characters did not hear the score. Inner music is recorded as a private experience, not as sound witnessed by everyone.
+
+With lyrics supplied, the Native Bridge asks for one brief, exact lyric fragment where the mode allows it: audible singing, an established inner recollection, or the cinematic background score. Inner or soundtrack lyrics do not become character dialogue or make anyone sing. Instrumental and humming modes do not request lyric quotations. The generated response still depends on the model following the instructions.
+
+> I strum the opening chords and begin to sing, keeping my voice low as Elias listens.
+
+![Resonance action field, memory option and Insert button](images/Resonance-guide-03-insert.png)
+
+*Insert prepares the command. NovelAI’s Send button starts generation.*
+
+## 07. Use Resonance on a phone
+
+Use **Native Bridge 0.7.17-alpha** with **Tampermonkey userscript 0.7.17-alpha**. The userscript includes the phone layout. Transfer the supplied script files to your phone so you can copy their full contents into the appropriate editors.
+
+**The two parts are installed separately.** The Native Bridge is saved inside NovelAI, at account or story level. Tampermonkey and its Resonance userscript must also be installed in the browser you use on the phone; installing them on your computer does not install them on the phone.
+
+### Android: Firefox and Tampermonkey
+
+1. Install **Firefox for Android**. In Firefox, open the three-dot menu and choose **Extensions** / **Add-ons**. Find [Tampermonkey by Jan Biniok](https://addons.mozilla.org/en-US/android/addon/tampermonkey/) and add it. [Mozilla extension installation guide](https://support.mozilla.org/en-US/kb/find-and-install-add-ons-firefox-android).
+2. Open Tampermonkey’s dashboard or script editor in Firefox and add a new script. Replace the template with all of `Resonance-for-NovelAI.user.js`, including its metadata header. Save it and keep one copy of Resonance enabled.
+3. Open **novelai.net in that same Firefox browser** and sign in to your NovelAI account. Continue with the shared steps below.
+
+### iPhone: Safari and Tampermonkey
+
+1. Install [Tampermonkey by Jan Biniok from the App Store](https://apps.apple.com/app/tampermonkey/id6738342400). The iOS version is a paid app; check your local App Store price.
+2. Open **Settings → Apps → Safari → Extensions → Tampermonkey** and enable it. On older iOS versions, Safari may appear directly in Settings. Allow the extension to run on **novelai.net**. [Apple Safari extension guide](https://support.apple.com/guide/iphone/get-extensions-iphab0432bf6/ios).
+3. Open Tampermonkey’s script editor, add a new script, and replace the template with the complete `Resonance-for-NovelAI.user.js` source. Save and enable it.
+4. Open **novelai.net in Safari**, sign in, and continue with the shared steps below.
+
+### Finish setup in NovelAI
+
+1. Open your story and confirm that **Native Bridge 0.7.17-alpha** is enabled. Use the **User Scripts** window in the goose menu or the Advanced tab. If it is missing, import the supplied `Resonance-Native-Bridge.naiscript` file there. If you saved it as a story script on your computer, open that same story.
+2. Allow **Lorebook editing** when Resonance requests it for musical memory saving.
+3. Select **Text Adventure → DO mode** and reload the whole page. Look for the **waveform button between SAY and Retry**. Wait for the bottom toolbar to finish loading; the button appears only there. Start in a normal browser tab.
+4. Choose a song, optionally add participants, and write your DO action. Tap **Insert**, then NovelAI’s **Send**. The workflow is the same as on a computer.
+
+The phone panel fits the visible screen area and provides larger touch controls. Scroll inside the panel to reach the lower options and Insert button.
+
+![Resonance phone panel in a 390-pixel-wide touch browser emulation](images/Resonance-mobile-preview.png)
+
+*Phone layout preview with sample character data. This was rendered in desktop browser emulation, not captured on a physical phone.*
+
+![Waveform icon between SAY and Retry on a reconstructed mobile toolbar](images/Resonance-mobile-toolbar-preview.png)
+
+*Local mobile reconstruction using the supplied toolbar markup. The full Resonance label remains visible and may wrap to a second toolbar row on narrow screens. Actual Firefox Android operation is not yet confirmed.*
+
+If the icon is still missing, open Tampermonkey’s menu on the NovelAI page and choose **Open Resonance 0.7.17-alpha**. It opens the panel after successful initialization, or shows the captured startup error. Report the exact message. If this menu item is missing too, first check whether the current userscript is executing on that tab; the Native Bridge version shown inside NovelAI does not confirm that. [Tampermonkey menu command reference](https://www.tampermonkey.net/documentation.php?q=GM_registerMenuCommand).
+
+### What about mobile Chrome?
+
+**The standard Chrome phone app cannot run the current Tampermonkey panel.** Requesting the desktop version of a website does not add extension support. The Web Store’s **Add to Desktop** option installs an extension on a computer, not on the phone. [Google extension installation help](https://support.google.com/chrome/answer/2664769).
+
+For this release, use Firefox on Android or Safari on iPhone as described above. A separate Chrome-only song selector with copy-and-paste commands has not been implemented and is not included in the package.
+
+**Phone testing status:** layout and touch interactions passed checks at six desktop-browser viewport sizes, with a simulated keyboard viewport. Operation on physical phones, Firefox for Android, iOS Safari and live NovelAI remains unverified.
+
+## 08. If something is missing
+
+- **No button:** check Allow User Scripts / the browser-specific execution permission, extension site access, and the enabled userscript. Reload NovelAI and use Text Adventure DO mode.
+- **No characters:** enable the Native Bridge, clear the DO input, wait for generation to finish, and click Refresh. Manual names remain available.
+- **No lyrics:** try Reload lyrics or another recording, or continue without lyrics when prompted.
+- **Changed stories:** select the song and participants again; the previous story’s selections are cleared.
+
+Resonance supplies musical text context for the next generation. Audio playback is not included. Search and lyric availability depend on MusicBrainz and LRCLIB.
+
+**Visible RES_SYNC_BEGIN data or a missing phone button:** update the phone’s Tampermonkey script to 0.7.17-alpha, save it, keep one copy enabled, and reload the entire NovelAI page. This version accepts input and textarea action fields, keeps the launcher hidden until the editor toolbar is available, and hides valid internal sync packets even while the action field is unavailable. Editable story and source text is intentionally left untouched.
+
+<small>Resonance screenshots show the real userscript interface rendered locally with fictional sample data. Desktop examples show the earlier 0.7.6-alpha interface; the phone preview shows 0.7.12-alpha. They are illustrations, not proof of a live NovelAI test. Live NovelAI testing has not been performed. Tampermonkey setup instructions link to its official documentation. Setup references checked on 26 November 2026.</small>
+
+Optional support: https://buymeacoffee.com/calagar
+
+## Optional support
+
+The larger Buy Me a Coffee button is below Insert, aligned to the right. It opens the author’s support page in a separate tab.
+
+![Support button below Insert](images/Resonance-support-button-preview.png)
