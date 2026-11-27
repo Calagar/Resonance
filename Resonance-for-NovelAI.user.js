@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name         Resonance for NovelAI
 // @namespace    novelai.resonance
-// @version      0.7.17-alpha
+// @version      0.7.18-alpha
 // @description  Music. Characters. Memories.
 // @author       Adam Sas
 // @copyright    2026 Adam Sas
@@ -19,7 +19,7 @@
 
 /*
  * Resonance for NovelAI — Tampermonkey
- * Version: 0.7.17-alpha
+ * Version: 0.7.18-alpha
  * Author: Adam Sas
  * Copyright (c) 2026 Adam Sas. All rights reserved.
  * Support: https://buymeacoffee.com/calagar
@@ -154,7 +154,7 @@
     };
 
     const showError = error => window.alert(
-        "Resonance 0.7.17-alpha: " +
+        "Resonance 0.7.18-alpha: " +
         String(error?.message || error)
     );
 
@@ -163,7 +163,7 @@
         if (typeof GM_registerMenuCommand === "function") {
 
             GM_registerMenuCommand(
-                "Open Resonance 0.7.17-alpha",
+                "Open Resonance 0.7.18-alpha",
                 () => {
 
                     try {
@@ -205,7 +205,7 @@
 
     "use strict";
 
-    const VERSION = "0.7.17-alpha";
+    const VERSION = "0.7.18-alpha";
     const MAX_PARTICIPANTS = 20;
 
     const SEND = 'button[aria-label="Send"]';
@@ -824,7 +824,10 @@
         }
 
         .conversation-controls[data-resonance-wrap="true"] {
+            /* Reserve the full second row in NovelAI's column flex layout. */
+            flex:0 0 auto!important;
             flex-wrap:wrap!important;
+            align-content:flex-start!important;
             height:auto!important;
             min-height:44px;
             row-gap:6px!important;

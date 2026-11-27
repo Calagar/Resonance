@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.18-alpha — 2026-11-27
+
+- Fix the toolbar button extending below the editor after resizing to a narrow window. Reserve the full height of the wrapped toolbar inside NovelAI’s column flex layout.
+- Reproduce the original clipping with the live mobile toolbar structure and verify the fix through 14 successive 320–1280 CSS-pixel size changes, button clicks and popup bounds in a local browser fixture.
+- Inspect the live, signed-in NovelAI desktop/mobile toolbar structure. Live companion execution, generation and physical phone operation remain unverified.
+- Keep Native Bridge at 0.7.17-alpha; no Native update is needed for this layout fix.
+
 ## 0.7.17-alpha — 2026-11-27
 
 - Place a larger Buy Me a Coffee button below Insert, aligned to the right.
