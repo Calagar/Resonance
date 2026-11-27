@@ -1,6 +1,6 @@
 # Resonance — Setup & User Guide
 
-Native Bridge 0.7.17-alpha · Tampermonkey 0.7.19-alpha · Adam Sas
+Native Bridge 0.7.19-alpha · Tampermonkey 0.7.19-alpha · Adam Sas
 
 Add songs, performances, inner music and cinematic soundtracks to NovelAI stories. Requires the companion Tampermonkey script.
 
@@ -89,7 +89,7 @@ With lyrics supplied, the Native Bridge asks for one brief, exact lyric fragment
 
 ## 07. Use Resonance on a phone
 
-Use **Native Bridge 0.7.17-alpha** with **Tampermonkey userscript 0.7.19-alpha**. The userscript includes the phone layout. Transfer the supplied script files to your phone so you can copy their full contents into the appropriate editors.
+Use **Native Bridge 0.7.19-alpha** with **Tampermonkey userscript 0.7.19-alpha**. The userscript includes the phone layout. Transfer the supplied script files to your phone so you can copy their full contents into the appropriate editors.
 
 **The two parts are installed separately.** The Native Bridge is saved inside NovelAI, at account or story level. Tampermonkey and its Resonance userscript must also be installed in the browser you use on the phone; installing them on your computer does not install them on the phone.
 
@@ -112,7 +112,7 @@ This setup has not yet been validated with Resonance on a physical iPhone.
 
 ### Finish setup in NovelAI
 
-1. Open your story and confirm that **Native Bridge 0.7.17-alpha** is enabled. Use the **User Scripts** window in the goose menu or the Advanced tab. If it is missing, import the supplied `Resonance-Native-Bridge.naiscript` file there. If you saved it as a story script on your computer, open that same story.
+1. Open your story and confirm that **Native Bridge 0.7.19-alpha** is enabled. Use the **User Scripts** window in the goose menu or the Advanced tab. If it is missing, import the supplied `Resonance-Native-Bridge.naiscript` file there. If you saved it as a story script on your computer, open that same story.
 2. Allow **Lorebook editing** when Resonance requests it for musical memory saving.
 3. Select **Text Adventure → DO mode** and reload the whole page. Look for the labeled **Resonance** button in the bottom editor toolbar. On narrow screens it becomes a waveform icon immediately after SAY, in the same row. Wait for the bottom toolbar to finish loading; the button appears only there. Start in a normal browser tab.
 4. Choose a song, optionally add participants, and write your DO action. Tap **Insert**, then NovelAI’s **Send**. The workflow is the same as on a computer.

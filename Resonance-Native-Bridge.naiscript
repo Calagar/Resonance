@@ -3,8 +3,8 @@ compatibilityVersion: naiscript-1.0
 id: e3f3ec95-e408-4737-8432-b6479d1f9ec6
 name: Resonance — Native Bridge
 createdAt: 1795678597704
-updatedAt: 1795781736555
-version: 0.7.17-alpha
+updatedAt: 1795812817746
+version: 0.7.19-alpha
 author: Adam Sas
 description: Add real songs, character performances and musical memories to NovelAI. Requires the companion Tampermonkey script.
 memoryLimit: 128
@@ -12,7 +12,7 @@ memoryLimit: 128
 
 /*
  * Resonance — Native Bridge
- * Version: 0.7.17-alpha
+ * Version: 0.7.19-alpha
  * Music. Characters. Memories.
  * Author: Adam Sas
  * Copyright (c) 2026 Adam Sas. All rights reserved.
@@ -143,7 +143,7 @@ memoryLimit: 128
  * Required permission: lorebookEdit
  */
 
-const VERSION = "0.7.17-alpha";
+const VERSION = "0.7.19-alpha";
 const PANEL = "res.panel";
 const SYNC = "res.characters";
 const STATUS = "res.status";

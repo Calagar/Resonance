@@ -4,7 +4,7 @@
 
 Add real songs, character performances, inner music and cinematic soundtracks to NovelAI stories. Resonance supplies text context for generation; it does not play audio.
 
-**Browser companion: 0.7.19-alpha · Native Bridge: 0.7.17-alpha.** Android Firefox with Tampermonkey was confirmed working on a phone by the project maintainer on 27 November 2026. A recurring report of Insert staying disabled for a later song remains under investigation; see [known issues](#known-issues).
+**Browser companion: 0.7.19-alpha · Native Bridge: 0.7.19-alpha.** Android Firefox with Tampermonkey was confirmed working on a phone by the project maintainer on 27 November 2026. A recurring report of Insert staying disabled for a later song remains under investigation; see [known issues](#known-issues).
 
 ![Resonance in the editor toolbar](docs/images/Resonance-desktop-toolbar-preview.png)
 
@@ -18,7 +18,7 @@ For the easiest download, get the **[complete ZIP package](https://github.com/Ca
 
 | Part | Version | File |
 | --- | --- | --- |
-| Native Bridge, imported inside NovelAI | 0.7.17-alpha | [Download .naiscript](https://raw.githubusercontent.com/Calagar/Resonance/main/Resonance-Native-Bridge.naiscript) |
+| Native Bridge, imported inside NovelAI | 0.7.19-alpha | [Download .naiscript](https://raw.githubusercontent.com/Calagar/Resonance/main/Resonance-Native-Bridge.naiscript) |
 | Browser companion, installed in Tampermonkey | 0.7.19-alpha | [Install .user.js](https://raw.githubusercontent.com/Calagar/Resonance/main/Resonance-for-NovelAI.user.js) |
 
 1. Install Tampermonkey in your browser and allow it to run on novelai.net. In desktop Chrome, follow the [official userscript permission guide](https://www.tampermonkey.net/faq.php?locale=en&q=Q209).
@@ -36,7 +36,7 @@ The [illustrated setup and user guide](docs/User-Guide.md) includes desktop conf
 
 1. In **Firefox for Android**, open **Extensions / Add-ons** and install [Tampermonkey by Jan Biniok](https://addons.mozilla.org/en-US/android/addon/tampermonkey/).
 2. Open Tampermonkey’s dashboard, create a script and replace the template with the complete [Resonance browser companion](https://raw.githubusercontent.com/Calagar/Resonance/main/Resonance-for-NovelAI.user.js). Save it, keep one copy enabled and allow it to run on **novelai.net**.
-3. Open NovelAI in that same Firefox browser. Enable **Native Bridge 0.7.17-alpha** for the story, importing the supplied `.naiscript` file if needed, then reload the page.
+3. Open NovelAI in that same Firefox browser. Enable **Native Bridge 0.7.19-alpha** for the story, importing the supplied `.naiscript` file if needed, then reload the page.
 4. Open a **Text Adventure** story. Tap the **waveform icon after SAY**, choose a song and write your action. Tap **Insert**, review the command, then tap NovelAI’s **Send**.
 
 The icon stays beside SAY on narrow screens. See the [illustrated phone instructions](docs/User-Guide.md#07-use-resonance-on-a-phone) for the full setup. iPhone Safari instructions are also provided, but that configuration has not yet been validated.
