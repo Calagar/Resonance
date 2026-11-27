@@ -4,7 +4,7 @@
 
 Add real songs, character performances, inner music and cinematic soundtracks to NovelAI stories. Resonance supplies text context for generation; it does not play audio.
 
-**Browser companion: 0.7.19-alpha · Native Bridge: 0.7.17-alpha.** The live NovelAI desktop/mobile toolbar structure was inspected on 27 November 2026. The patched companion passed local resize checks using that structure; it has not yet been run on live NovelAI or a physical phone. A recurring report of Insert staying disabled for a later song remains under investigation; see [known issues](#known-issues).
+**Browser companion: 0.7.19-alpha · Native Bridge: 0.7.17-alpha.** Android Firefox with Tampermonkey was confirmed working on a phone by the project maintainer on 27 November 2026. A recurring report of Insert staying disabled for a later song remains under investigation; see [known issues](#known-issues).
 
 ![Resonance in the editor toolbar](docs/images/Resonance-desktop-toolbar-preview.png)
 
@@ -30,6 +30,17 @@ For the easiest download, get the **[complete ZIP package](https://github.com/Ca
 
 The [illustrated setup and user guide](docs/User-Guide.md) includes desktop configuration, Android Firefox, iPhone Safari, participants, lyrics and Lorebook memories.
 
+## Android phone: Firefox + Tampermonkey
+
+**Maintainer-confirmed working on a physical phone, 27 November 2026.**
+
+1. In **Firefox for Android**, open **Extensions / Add-ons** and install [Tampermonkey by Jan Biniok](https://addons.mozilla.org/en-US/android/addon/tampermonkey/).
+2. Open Tampermonkey’s dashboard, create a script and replace the template with the complete [Resonance browser companion](https://raw.githubusercontent.com/Calagar/Resonance/main/Resonance-for-NovelAI.user.js). Save it, keep one copy enabled and allow it to run on **novelai.net**.
+3. Open NovelAI in that same Firefox browser. Enable **Native Bridge 0.7.17-alpha** for the story, importing the supplied `.naiscript` file if needed, then reload the page.
+4. Open a **Text Adventure** story. Tap the **waveform icon after SAY**, choose a song and write your action. Tap **Insert**, review the command, then tap NovelAI’s **Send**.
+
+The icon stays beside SAY on narrow screens. See the [illustrated phone instructions](docs/User-Guide.md#07-use-resonance-on-a-phone) for the full setup. iPhone Safari instructions are also provided, but that configuration has not yet been validated.
+
 ## Features
 
 - MusicBrainz recording search and LRCLIB lyrics lookup.
@@ -53,7 +64,7 @@ The **Buy Me a Coffee** button sits below Insert, aligned to the right. Support 
 ## Known issues
 
 - **Insert may remain disabled when preparing another song.** The user has reported this in the live NovelAI editor. The current companion includes automatic SAY-to-DO switching, but the recurring live behavior has not been verified as resolved. Select **DO** manually and reopen the panel as a temporary workaround.
-- The live editor’s desktop and mobile toolbar DOM was inspected in a signed-in session. The patched companion was tested locally, including 16 successive desktop/mobile size changes and editor-only width changes from 320 to 1280 CSS pixels. Full live companion operation, generation and physical Android/iPhone operation remain unverified.
+- Android Firefox + Tampermonkey is confirmed working by the maintainer. Other mobile browsers, including iPhone Safari, remain unverified. The automated checks use local browser fixtures; independent live NovelAI generation testing has not been performed.
 - MusicBrainz/LRCLIB availability and lyric coverage depend on those services. Choose another recording or continue without lyrics if needed.
 
 For a bug report, include the browser, Native Bridge version, Tampermonkey script version, current DO/SAY mode, and steps to reproduce. Private story or Lorebook content is not needed.
@@ -66,7 +77,7 @@ No package dependencies are required. With a recent Node.js installation, run:
 npm test
 ```
 
-The checks validate script syntax and metadata, first-person conversion, and simulated Lorebook lifecycle behavior. These checks were run with Node.js 26.12.0. Browser-fixture checks also covered toolbar mounting, delayed loading, SAY-to-DO insertion and field replacement. The current resize fixture checks icon-only collapse after SAY, automatic label restoration, single-row height, nonoverlap, clicks and popup bounds through 16 size changes, plus editor-only width changes without rebuilding the native toolbar. At extremely narrow widths, native control groups may reflow while Resonance stays beside SAY. Native popup menus retain visible overflow. Live NovelAI generation has not been tested.
+The checks validate script syntax and metadata, first-person conversion, and simulated Lorebook lifecycle behavior. These checks were run with Node.js 26.12.0. Browser-fixture checks also covered toolbar mounting, delayed loading, SAY-to-DO insertion and field replacement. The current resize fixture checks icon-only collapse after SAY, automatic label restoration, single-row height, nonoverlap, clicks and popup bounds through 16 size changes, plus editor-only width changes without rebuilding the native toolbar. At extremely narrow widths, native control groups may reflow while Resonance stays beside SAY. Native popup menus retain visible overflow. The live NovelAI toolbar structure was inspected separately. Physical Android Firefox + Tampermonkey operation was then confirmed by the maintainer; independent live generation testing has not been performed.
 
 ## License and credits
 

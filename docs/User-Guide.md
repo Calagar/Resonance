@@ -6,7 +6,7 @@ Add songs, performances, inner music and cinematic soundtracks to NovelAI storie
 
 ## Alpha status
 
-The recurring report of Insert remaining disabled for a later song is still under investigation. This release passed local browser fixtures and Native API simulations. The live desktop/mobile toolbar structure was inspected in a signed-in NovelAI session; the patched companion, live generation and physical phone operation remain unverified. If Insert is unavailable, select DO manually and check that the action field is editable.
+Android Firefox with Tampermonkey was confirmed working on a physical phone by the project maintainer on 27 November 2026. This release also passed local browser fixtures and Native API simulations. iPhone Safari remains unverified. The recurring report of Insert remaining disabled for a later song is still under investigation; if Insert is unavailable, select DO manually and check that the action field is editable.
 
 ## 01. Set up Tampermonkey on a computer
 
@@ -95,11 +95,15 @@ Use **Native Bridge 0.7.17-alpha** with **Tampermonkey userscript 0.7.19-alpha**
 
 ### Android: Firefox and Tampermonkey
 
+**Confirmed working on a physical Android phone by the project maintainer on 27 November 2026.** Use this setup for the current mobile release.
+
 1. Install **Firefox for Android**. In Firefox, open the three-dot menu and choose **Extensions** / **Add-ons**. Find [Tampermonkey by Jan Biniok](https://addons.mozilla.org/en-US/android/addon/tampermonkey/) and add it. [Mozilla extension installation guide](https://support.mozilla.org/en-US/kb/find-and-install-add-ons-firefox-android).
-2. Open Tampermonkey’s dashboard or script editor in Firefox and add a new script. Replace the template with all of `Resonance-for-NovelAI.user.js`, including its metadata header. Save it and keep one copy of Resonance enabled.
+2. Open Tampermonkey’s dashboard or script editor in Firefox and add a new script. Replace the template with the complete [Resonance browser companion](https://raw.githubusercontent.com/Calagar/Resonance/main/Resonance-for-NovelAI.user.js), including its metadata header. Save it, keep one copy of Resonance enabled and allow it to run on **novelai.net**.
 3. Open **novelai.net in that same Firefox browser** and sign in to your NovelAI account. Continue with the shared steps below.
 
 ### iPhone: Safari and Tampermonkey
+
+This setup has not yet been validated with Resonance on a physical iPhone.
 
 1. Install [Tampermonkey by Jan Biniok from the App Store](https://apps.apple.com/app/tampermonkey/id6738342400). The iOS version is a paid app; check your local App Store price.
 2. Open **Settings → Apps → Safari → Extensions → Tampermonkey** and enable it. On older iOS versions, Safari may appear directly in Settings. Allow the extension to run on **novelai.net**. [Apple Safari extension guide](https://support.apple.com/guide/iphone/get-extensions-iphab0432bf6/ios).
@@ -121,7 +125,7 @@ The phone panel fits the visible screen area and provides larger touch controls.
 
 ![Compact Resonance icon directly after SAY in a reconstructed mobile toolbar](images/Resonance-mobile-toolbar-preview.png)
 
-*Version 0.7.19-alpha in a local reconstruction of the mobile toolbar inspected on live NovelAI. The launcher collapses to its waveform icon beside SAY without creating a separate Resonance row. Actual Firefox Android operation is not yet confirmed.*
+*Version 0.7.19-alpha in a local reconstruction of the mobile toolbar inspected on live NovelAI. The launcher collapses to its waveform icon beside SAY without creating a separate Resonance row. The maintainer subsequently confirmed operation in Firefox for Android with Tampermonkey.*
 
 If the icon is still missing, open Tampermonkey’s menu on the NovelAI page and choose **Open Resonance 0.7.19-alpha**. It opens the panel after successful initialization, or shows the captured startup error. Report the exact message. If this menu item is missing too, first check whether the current userscript is executing on that tab; the Native Bridge version shown inside NovelAI does not confirm that. [Tampermonkey menu command reference](https://www.tampermonkey.net/documentation.php?q=GM_registerMenuCommand).
 
@@ -129,9 +133,9 @@ If the icon is still missing, open Tampermonkey’s menu on the NovelAI page and
 
 **The standard Chrome phone app cannot run the current Tampermonkey panel.** Requesting the desktop version of a website does not add extension support. The Web Store’s **Add to Desktop** option installs an extension on a computer, not on the phone. [Google extension installation help](https://support.google.com/chrome/answer/2664769).
 
-For this release, use Firefox on Android or Safari on iPhone as described above. A separate Chrome-only song selector with copy-and-paste commands has not been implemented and is not included in the package.
+For Android, use the confirmed Firefox + Tampermonkey setup above. The Safari instructions are provided for iPhone users, but remain unverified with Resonance. A separate Chrome-only song selector with copy-and-paste commands has not been implemented and is not included in the package.
 
-**Phone testing status:** the live NovelAI page was inspected at desktop and mobile viewport widths, including 390 CSS pixels. The companion is not installed in that inspection browser. A local reconstruction of the observed desktop/mobile toolbar passed 16 successive size changes between 320 and 1280 CSS pixels, including icon collapse, label restoration, clicks and popup bounds, plus editor-only width changes. Physical phones, Firefox for Android, iOS Safari and live companion operation remain unverified.
+**Phone testing status:** the maintainer confirmed successful use on a physical Android phone with Firefox + Tampermonkey on 27 November 2026. The live NovelAI page was also inspected at desktop and mobile viewport widths. A local reconstruction of the observed desktop/mobile toolbar passed 16 successive size changes between 320 and 1280 CSS pixels, including icon collapse, label restoration, clicks and popup bounds, plus editor-only width changes. iPhone Safari and other mobile browsers remain unverified; independent live generation testing has not been performed.
 
 ## 08. If something is missing
 
@@ -144,7 +148,7 @@ Resonance supplies musical text context for the next generation. Audio playback 
 
 **Visible RES_SYNC_BEGIN data or a missing phone button:** update the phone’s Tampermonkey script to 0.7.19-alpha, save it, keep one copy enabled, and reload the entire NovelAI page. This version accepts input and textarea action fields, keeps the launcher hidden until the editor toolbar is available, and hides valid internal sync packets even while the action field is unavailable. Editable story and source text is intentionally left untouched.
 
-<small>Resonance screenshots show the real userscript interface rendered locally with fictional sample data. Desktop examples show the earlier 0.7.6-alpha interface; the phone preview shows 0.7.12-alpha. They are illustrations, not proof of a live NovelAI test. The live toolbar structure was inspected on 27 November 2026; the patched companion and generation have not been tested on that live page. Tampermonkey setup instructions link to its official documentation. Setup references checked on 26 November 2026.</small>
+<small>Resonance screenshots show the real userscript interface rendered locally with fictional sample data. Desktop panel examples show the earlier 0.7.6-alpha interface; the phone panel preview shows 0.7.12-alpha, and the toolbar previews show 0.7.19-alpha. These images are illustrations. Android Firefox + Tampermonkey operation was confirmed separately by the maintainer on 27 November 2026. The live toolbar structure was inspected that day; independent live generation testing has not been performed. Tampermonkey setup instructions link to its official documentation. Setup references checked on 26 November 2026.</small>
 
 Optional support: https://buymeacoffee.com/calagar
 

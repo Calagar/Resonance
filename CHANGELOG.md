@@ -5,7 +5,8 @@
 - Place Resonance directly after SAY in the native desktop and mobile toolbar groups.
 - Collapse to a 44-pixel waveform icon in the mobile toolbar or when the full label would overflow; restore the label when space returns. Keep the icon beside SAY without a separate launcher row. Allow the native groups to reflow at extremely narrow widths and preserve overflow for native popup menus.
 - Check 16 successive 320–1280 CSS-pixel size changes, editor-only width changes, icon clicks, popup bounds and delayed toolbar loading in local browser fixtures.
-- Keep Native Bridge at 0.7.17-alpha. Live companion execution, generation and physical phone operation remain unverified.
+- Keep Native Bridge at 0.7.17-alpha.
+- Record the maintainer’s confirmation that Android Firefox + Tampermonkey works on a physical phone, reported on 27 November 2026. Add a short Android setup section to the README and update the illustrated guide. iPhone Safari and independent live generation testing remain unverified.
 
 ## 0.7.18-alpha — 2026-11-27
 
