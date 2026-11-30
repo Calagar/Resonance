@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
+import { test } from 'node:test';
 
 const sourcePath = new URL('../Resonance-Native-Bridge.naiscript', import.meta.url);
 const source = readFileSync(sourcePath, 'utf8');
@@ -11,6 +12,8 @@ new AsyncFunction('api', javaScript);
 async function runtime(options = {}) {
     const hooks = new Map();
     const storage = new Map();
+    const story = options.story ?? new Map();
+    const history = options.history ?? new Map();
     const entries = new Map();
     const categories = new Map();
     const notices = [];
@@ -24,6 +27,15 @@ async function runtime(options = {}) {
         v1: {
             log() {},
             uuid: () => `fixture-${++sequence}`,
+            random: { int: () => 87251 },
+            storyStorage: {
+                get: async key => story.get(key),
+                set: async (key, value) => story.set(key, value)
+            },
+            historyStorage: {
+                get: async key => history.get(key),
+                set: async (key, value) => history.set(key, value)
+            },
             tempStorage: {
                 set: async (key, value) => storage.set(key, value),
                 get: async key => storage.get(key),
@@ -71,11 +83,11 @@ async function runtime(options = {}) {
         }
     };
     await new AsyncFunction('api', javaScript)(api);
-    const begin = async (saveMemory = true, id = 'fixture-event') => {
+    const begin = async (saveMemory = true, id = 'fixture-event', overrides = {}) => {
         const event = {
             id, title: 'Fixture composition', artist: 'Fixture artist',
             action: 'I play the song.', mode: 'acoustic',
-            performance: 'Singing with acoustic guitar', participants: [], saveMemory
+            performance: 'Singing with acoustic guitar', participants: [], saveMemory, ...overrides
         };
         const result = await hooks.get('onTextAdventureInput')({ rawInputText: `/res ${JSON.stringify(event)}`, continuityId: 'input' });
         if (!result.stopGeneration) {
@@ -85,8 +97,109 @@ async function runtime(options = {}) {
     };
     const respond = (text, final, continuityId = 'generation') => hooks.get('onResponse')({ continuityId, text, final, model: 'glm-4-6' });
     const finish = (continuityId = 'generation') => hooks.get('onGenerationEnd')({ continuityId, model: 'glm-4-6' });
-    return { begin, respond, finish, hooks, storage, entries, categories, notices, permissionRequests };
+    return { begin, respond, finish, hooks, storage, story, history, entries, categories, notices, permissionRequests };
 }
+
+test('the DO input retains the music reference and single-line formatting', async () => {
+    const app = await runtime();
+    const result = await app.begin(false, 'visible-reference', {
+        title: 'Szám címe', artist: 'Előadó', action: 'You start playing.'
+    });
+    assert.deepEqual(result, {
+        inputText: 'You start playing. [Music reference: “Szám címe” — Előadó]', stopGeneration: false
+    });
+    const next = await app.begin(false, 'multiline', {
+        title: 'First\nSecond', artist: 'The Artist', action: 'You start.\r\nYou listen.'
+    });
+    assert.equal(next.inputText, 'You start. You listen. [Music reference: “First Second” — The Artist]');
+    assert.equal(await app.hooks.get('onTextAdventureInput')({rawInputText: 'Open the door.'}), undefined);
+});
+
+test('DJ sets retain both tracks and add transition guidance without lyrics', async () => {
+    const app = await runtime();
+    const insertion = await app.begin(false, 'dj-set', {
+        mode: 'dj', performance: 'DJ set / track transition', title: 'Incoming',
+        artist: 'New artist', outgoingTitle: 'Outgoing', outgoingArtist: 'Old artist',
+        lyrics: 'fixture lyric text'
+    });
+    assert.match(insertion.inputText, /\[Music reference: “Incoming” — New artist; mixing from “Outgoing” — Old artist\]/);
+    const result = await app.hooks.get('onBeforeContextBuild')({continuityId: 'generation', dryRun: false});
+    const context = result.temporaryLorebookEntries[0].content;
+    assert.match(context, /Outgoing track: Outgoing — Old artist/);
+    assert.match(context, /DJ cueing or blending recordings/);
+    assert.doesNotMatch(context, /fixture lyric text/);
+});
+
+test('inactive radio tolerates callbacks without a continuity ID', async () => {
+    const app = await runtime();
+    await app.hooks.get('onGenerationRequested')({});
+    assert.equal(await app.hooks.get('onBeforeContextBuild')({}), undefined);
+    assert.equal(app.hooks.get('onContextBuilt')({messages: []}), undefined);
+    assert.doesNotThrow(() => app.hooks.get('onResponse')({text: []}));
+    await app.hooks.get('onGenerationEnd')({});
+    assert.equal(app.history.size, 0);
+});
+
+test('random radio is story-specific, opt-in and paced by completed turns', async () => {
+    const app = await runtime();
+    const request = app.hooks.get('onGenerationRequested');
+    const build = app.hooks.get('onBeforeContextBuild');
+    const fallback = app.hooks.get('onContextBuilt');
+    const input = app.hooks.get('onTextAdventureInput');
+    const historyKey = 'res.radio.history.v1';
+    await request({continuityId: 'off'});
+    assert.equal(await build({continuityId: 'off'}), undefined);
+    assert.deepEqual(await input({rawInputText: '/res-radio on'}), {
+        inputText: '', stopGeneration: true, stopFurtherScripts: true
+    });
+    const anotherStory = await runtime();
+    await anotherStory.hooks.get('onGenerationRequested')({continuityId: 'other'});
+    assert.equal(await anotherStory.hooks.get('onBeforeContextBuild')({continuityId: 'other'}), undefined);
+    await request({continuityId: 'cancel'});
+    app.respond(['partial'], false, 'cancel');
+    await app.finish('cancel');
+    assert.equal(app.history.has(historyKey), false);
+    let lastCue = -3;
+    let lastTitle = '';
+    let moments = 0;
+    for (let n = 0; n < 40; n++) {
+        const continuityId = `radio-${n}`;
+        await request({continuityId});
+        assert.equal(await build({continuityId, dryRun: true}), undefined);
+        const result = await build({continuityId});
+        if (result) {
+            const context = result.temporaryLorebookEntries[0].content;
+            const title = context.match(/Featured track: (.+)/)[1];
+            assert.notEqual(title, lastTitle);
+            assert.ok(n - lastCue >= 3);
+            assert.match(context, /existing radio or stream would naturally be audible/);
+            assert.match(context, /Do not quote lyrics/);
+            const injected = fallback({continuityId, messages: [{role: 'user', content: 'Keep this'}]});
+            assert.equal(injected.messages[0].content, context);
+            assert.equal(injected.messages[1].content, 'Keep this');
+            assert.equal(fallback({continuityId, messages: injected.messages}), undefined);
+            lastTitle = title;
+            lastCue = n;
+            moments++;
+        }
+        app.respond(['Complete'], false, continuityId);
+        app.respond([], true, continuityId);
+        await app.finish(continuityId);
+    }
+    assert.ok(moments >= 2);
+    assert.equal(app.history.get(historyKey).turn, 40);
+    const reloaded = await runtime({story: app.story, history: app.history});
+    await reloaded.hooks.get('onGenerationRequested')({continuityId: 'reload'});
+    reloaded.respond(['Complete'], true, 'reload');
+    await reloaded.finish('reload');
+    assert.equal(app.history.get(historyKey).turn, 41);
+    await input({rawInputText: '/res-radio off'});
+    await request({continuityId: 'off-again'});
+    assert.equal(await build({continuityId: 'off-again'}), undefined);
+    app.respond(['Complete'], true, 'off-again');
+    await app.finish('off-again');
+    assert.equal(app.history.get(historyKey).turn, 41);
+});
 
 if (process.argv.includes('--reproduce')) {
     const streamed = await runtime();

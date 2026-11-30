@@ -6,9 +6,9 @@ import { stripTypeScriptTypes } from 'node:module';
 const native = readFileSync(new URL('../Resonance-Native-Bridge.naiscript', import.meta.url), 'utf8');
 const userscript = readFileSync(new URL('../Resonance-for-NovelAI.user.js', import.meta.url), 'utf8');
 assert.match(native, /^\/\*---\ncompatibilityVersion: naiscript-1\.0\n/);
-assert.match(native, /\nversion: 0\.7\.19-alpha\n/);
-assert.match(native, /const VERSION = "0\.7\.19-alpha";/);
-assert.match(userscript, /@version\s+0\.7\.19-alpha/);
+assert.match(native, /\nversion: 0\.8\.2-alpha\n/);
+assert.match(native, /const VERSION = "0\.8\.2-alpha";/);
+assert.match(userscript, /@version\s+0\.8\.0-alpha/);
 assert.match(userscript, /@namespace\s+novelai\.resonance/);
 assert.doesNotMatch(userscript, /\bPlayer\b/);
 new Script(userscript);
@@ -24,7 +24,8 @@ for (const source of [native, userscript]) {
 const fullLicense = readFileSync(new URL('../LICENSE', import.meta.url), 'utf8').trimEnd();
 assert.ok(fullLicense.length > 4000);
 const embeddedLicense = fullLicense.split('\n').map(line => ' *' + (line ? ' ' + line : '')).join('\n');
-assert.ok(native.includes(embeddedLicense) && userscript.includes(embeddedLicense));
+const nativeLicense = fullLicense.split('\n').map(line => '//' + (line ? ' ' + line : '')).join('\n');
+assert.ok(native.includes(nativeLicense) && userscript.includes(embeddedLicense));
 assert.match(userscript, /@license\s+PolyForm-Noncommercial-1\.0\.0/);
 const guide = readFileSync(new URL('../docs/User-Guide.md', import.meta.url), 'utf8');
 for (const [, image] of guide.matchAll(/!\[[^\]]*\]\(images\/([^)]*)\)/g)) {

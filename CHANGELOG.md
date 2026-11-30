@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.8 alpha — 2026-11-30
+
+**Tampermonkey companion 0.8.0-alpha · Native Bridge 0.8.2-alpha**
+
+### Added
+
+- **DJ set and track transition.** Choose an incoming track and optionally enter the outgoing track and artist. Both tracks are kept in the submitted DO text. New participant roles include DJ, MC and sound engineer.
+- **Five more music modes.** Dance floor, karaoke, rehearsal or soundcheck, live concert, and ceremony or procession.
+- **Random radio show.** Turn it on per story from the Resonance panel. During later continuations, it can suggest a track from a 16-song rotation and one of five on-air moments where a radio or stream would be audible. Track suggestions have a cooldown and avoid consecutive repeats.
+
+### Fixed
+
+- Retain the title and artist in the submitted DO action, for example `You start playing. [Music reference: “Track Title” — Artist]`.
+- Keep **Insert** available when the editor field is temporarily unavailable, so a click can report what is missing. Recheck track, role and action fields before writing the command.
+- Guard radio hooks against missing continuity IDs when no radio run is active.
+- Ship the Native Bridge with a short attribution header and the full license as line comments after the code. Confirmed that 0.8.2-alpha initializes after upgrading a NovelAI account script that reported an unterminated comment.
+
+### Verification
+
+Local checks cover DO conversion, DJ metadata and context, radio pacing and history, and the musical-memory lifecycle. Native Bridge import and startup were verified in NovelAI. Live generation with the new companion and modes has yet to be verified.
+
 ## 0.7.19-alpha — 2026-11-27
 
 - Place Resonance directly after SAY in the native desktop and mobile toolbar groups.

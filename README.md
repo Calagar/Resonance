@@ -4,7 +4,7 @@
 
 Add real songs, character performances, inner music and cinematic soundtracks to NovelAI stories. Resonance supplies text context for generation; it does not play audio.
 
-**Browser companion: 0.7.19-alpha · Native Bridge: 0.7.19-alpha.** Android Firefox with Tampermonkey was confirmed working on a phone by the project maintainer on 27 November 2026. A recurring report of Insert staying disabled for a later song remains under investigation; see [known issues](#known-issues).
+**Browser companion 0.8.0-alpha · Native Bridge 0.8.2-alpha.** This update adds DJ transitions, random radio and five more music modes. [Read the changelog](CHANGELOG.md).
 
 ![Resonance in the editor toolbar](docs/images/Resonance-desktop-toolbar-preview.png)
 
@@ -18,8 +18,8 @@ For the easiest download, get the **[complete ZIP package](https://github.com/Ca
 
 | Part | Version | File |
 | --- | --- | --- |
-| Native Bridge, imported inside NovelAI | 0.7.19-alpha | [Download .naiscript](https://raw.githubusercontent.com/Calagar/Resonance/main/Resonance-Native-Bridge.naiscript) |
-| Browser companion, installed in Tampermonkey | 0.7.19-alpha | [Install .user.js](https://raw.githubusercontent.com/Calagar/Resonance/main/Resonance-for-NovelAI.user.js) |
+| Native Bridge, imported inside NovelAI | 0.8.2-alpha | [Download .naiscript](https://raw.githubusercontent.com/Calagar/Resonance/main/Resonance-Native-Bridge.naiscript) |
+| Browser companion, installed in Tampermonkey | 0.8.0-alpha | [Install .user.js](https://raw.githubusercontent.com/Calagar/Resonance/main/Resonance-for-NovelAI.user.js) |
 
 1. Install Tampermonkey in your browser and allow it to run on novelai.net. In desktop Chrome, follow the [official userscript permission guide](https://www.tampermonkey.net/faq.php?locale=en&q=Q209).
 2. Install the browser companion from the .user.js link. Keep one enabled copy.
@@ -28,15 +28,20 @@ For the easiest download, get the **[complete ZIP package](https://github.com/Ca
 5. Open **Resonance** in the bottom editor toolbar. Choose a song and mode, optionally add characters, and write your action.
 6. Click **Insert**. It prepares the command and attempts to switch SAY to DO automatically. Review it and press NovelAI’s **Send** to generate the scene.
 
-The [illustrated setup and user guide](docs/User-Guide.md) includes desktop configuration, Android Firefox, iPhone Safari, participants, lyrics and Lorebook memories.
+The [illustrated user guide](docs/User-Guide.md) covers setup, participants, lyrics and Lorebook memories. [Magyar útmutató](docs/HASZNALAT-HU.md).
+
+## DJ and random radio
+
+- **DJ set / track transition** uses the selected song as the incoming track. Add the outgoing title and artist to keep both recordings in the submitted DO action.
+- **Random radio show** is off by default. In the Resonance panel, choose **Turn on**, then press NovelAI’s **Send** to apply it to the current story. Later continuations can include an occasional track or host introduction when a radio or stream is audible in the scene. To turn it off, choose **Turn off** and press **Send** again.
 
 ## Android phone: Firefox + Tampermonkey
 
-**Maintainer-confirmed working on a physical phone, 27 November 2026.**
+The maintainer confirmed the 0.7.19-alpha setup on a physical Android phone on 27 November 2026.
 
 1. In **Firefox for Android**, open **Extensions / Add-ons** and install [Tampermonkey by Jan Biniok](https://addons.mozilla.org/en-US/android/addon/tampermonkey/).
 2. Open Tampermonkey’s dashboard, create a script and replace the template with the complete [Resonance browser companion](https://raw.githubusercontent.com/Calagar/Resonance/main/Resonance-for-NovelAI.user.js). Save it, keep one copy enabled and allow it to run on **novelai.net**.
-3. Open NovelAI in that same Firefox browser. Enable **Native Bridge 0.7.19-alpha** for the story, importing the supplied `.naiscript` file if needed, then reload the page.
+3. Open NovelAI in that same Firefox browser. Enable **Native Bridge 0.8.2-alpha** for the story, importing the supplied `.naiscript` file if needed, then reload the page.
 4. Open a **Text Adventure** story. Tap the **waveform icon after SAY**, choose a song and write your action. Tap **Insert**, review the command, then tap NovelAI’s **Send**.
 
 The icon stays beside SAY on narrow screens. See the [illustrated phone instructions](docs/User-Guide.md#07-use-resonance-on-a-phone) for the full setup. iPhone Safari instructions are also provided, but that configuration has not yet been validated.
@@ -44,7 +49,8 @@ The icon stays beside SAY on narrow screens. See the [illustrated phone instruct
 ## Features
 
 - MusicBrainz recording search and LRCLIB lyrics lookup.
-- Sixteen music modes, including live performance, radio, headphones, **Music in the mind**, and **Cinematic soundtrack**.
+- Twenty-two music modes, including DJ transitions, karaoke, live performance, **Music in the mind** and **Cinematic soundtrack**.
+- The submitted DO action keeps the title and artist as a bracketed music reference.
 - Lorebook character detection, category filtering and accent-insensitive character search.
 - Optional participants and musical roles; no automatic synthetic Player.
 - English first-person DO narration becomes second person: **I am → You are**, **I was → You were**, **my → your**, **myself → yourself**. Quoted dialogue is preserved.
@@ -63,8 +69,8 @@ The **Buy Me a Coffee** button sits below Insert, aligned to the right. Support 
 
 ## Known issues
 
-- **Insert may remain disabled when preparing another song.** The user has reported this in the live NovelAI editor. The current companion includes automatic SAY-to-DO switching, but the recurring live behavior has not been verified as resolved. Select **DO** manually and reopen the panel as a temporary workaround.
-- Android Firefox + Tampermonkey is confirmed working by the maintainer. Other mobile browsers, including iPhone Safari, remain unverified. The automated checks use local browser fixtures; independent live NovelAI generation testing has not been performed.
+- If the editor is remounting or the DO field is unavailable, **Insert** can show a message. Select **DO** manually and reopen the panel if auto-switching fails. The earlier report involving a second song still needs live retesting.
+- Native Bridge 0.8.2-alpha import and startup were verified in NovelAI. Live generation with the new companion and modes, including on phones, remains unverified.
 - MusicBrainz/LRCLIB availability and lyric coverage depend on those services. Choose another recording or continue without lyrics if needed.
 
 For a bug report, include the browser, Native Bridge version, Tampermonkey script version, current DO/SAY mode, and steps to reproduce. Private story or Lorebook content is not needed.
@@ -77,7 +83,7 @@ No package dependencies are required. With a recent Node.js installation, run:
 npm test
 ```
 
-The checks validate script syntax and metadata, first-person conversion, and simulated Lorebook lifecycle behavior. These checks were run with Node.js 26.12.0. Browser-fixture checks also covered toolbar mounting, delayed loading, SAY-to-DO insertion and field replacement. The current resize fixture checks icon-only collapse after SAY, automatic label restoration, single-row height, nonoverlap, clicks and popup bounds through 16 size changes, plus editor-only width changes without rebuilding the native toolbar. At extremely narrow widths, native control groups may reflow while Resonance stays beside SAY. Native popup menus retain visible overflow. The live NovelAI toolbar structure was inspected separately. Physical Android Firefox + Tampermonkey operation was then confirmed by the maintainer; independent live generation testing has not been performed.
+The current checks validate script syntax and metadata, first-person conversion, DO music references, DJ transition context, radio pacing and simulated Lorebook lifecycle behavior. The 0.7.19-alpha toolbar fixture results are recorded in the changelog.
 
 ## License and credits
 

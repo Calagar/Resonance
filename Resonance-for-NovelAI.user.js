@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name         Resonance for NovelAI
 // @namespace    novelai.resonance
-// @version      0.7.19-alpha
+// @version      0.8.0-alpha
 // @description  Music. Characters. Memories.
 // @author       Adam Sas
 // @copyright    2026 Adam Sas
@@ -205,7 +205,7 @@
 
     "use strict";
 
-    const VERSION = "0.7.19-alpha";
+    const VERSION = "0.8.0-alpha";
     const MAX_PARTICIPANTS = 20;
 
     const SEND = 'button[aria-label="Send"]';
@@ -247,7 +247,22 @@
         headphones: "Headphones",
         speakers: "Speakers",
         internal: "Music in the mind",
-        soundtrack: "Cinematic soundtrack"
+        soundtrack: "Cinematic soundtrack",
+        dj: "DJ set / track transition",
+        dance: "Dance floor",
+        karaoke: "Karaoke",
+        rehearsal: "Rehearsal / soundcheck",
+        concert: "Live concert",
+        ceremony: "Ceremony / procession"
+    };
+
+    const sceneHints = {
+        dj: "The selected track is the one you play next. Add the outgoing track below to describe a transition.",
+        dance: "Describe where the music comes from and who chooses to dance.",
+        karaoke: "Assign a singer if you want one. The selected song can have a backing track.",
+        rehearsal: "Describe the part being practiced or the sound the group is checking.",
+        concert: "Set the venue and the roles of the performers or audience.",
+        ceremony: "Use the music to accompany the established ritual or procession."
     };
 
     const roles = [
@@ -269,6 +284,9 @@
         "Harp",
         "Percussion",
         "Conductor",
+        "DJ",
+        "MC",
+        "Sound engineer",
         "Other"
     ];
 
@@ -1237,6 +1255,20 @@
         <label>Music mode</label>
         <select id="res-mode"></select>
         <div id="res-mode-hint" class="res-caption"></div>
+        <div id="res-dj-details" hidden>
+            <label for="res-outgoing-title">Outgoing track title (optional)</label>
+            <input id="res-outgoing-title" maxlength="500">
+            <label for="res-outgoing-artist">Outgoing track artist (optional)</label>
+            <input id="res-outgoing-artist" maxlength="500">
+        </div>
+        <details>
+            <summary>Random radio show</summary>
+            <div class="res-caption">Optionally cue a random track or DJ announcement in later scenes where a radio is audible.</div>
+            <div class="res-row">
+                <button id="res-radio-on" class="res-secondary">Turn on</button>
+                <button id="res-radio-off" class="res-secondary">Turn off</button>
+            </div>
+        </details>
 
         <div class="res-divider"></div>
 
@@ -2143,12 +2175,13 @@
     function updateModeHint() {
 
         const mode = $("mode").value;
+        $("dj-details").hidden = mode !== "dj";
 
         $("mode-hint").textContent = mode === "internal"
             ? "Only the character named in your action experiences the music internally. Others cannot hear it."
             : mode === "soundtrack"
                 ? "Background score for the narration. Characters cannot hear or react to it."
-                : "Participants and roles are optional. Your action describes who plays or listens.";
+                : sceneHints[mode] || "Participants and roles are optional. Your action describes who plays or listens.";
     }
 
     $("mode").onchange = updateModeHint;
@@ -2671,6 +2704,31 @@
     // MUSIC EVENT INSERTION
     // ======================================
 
+    for (const command of ["on", "off"]) {
+        $(`radio-${command}`).onclick = async () => {
+            if (busy) return;
+            busy = true;
+            layout();
+            try {
+                const currentStory = storyId();
+                const input = await ensureDoInput(currentStory);
+                if (!input) return;
+                setInput(input, `/res-radio ${command}`);
+                await new Promise(resolve => setTimeout(resolve, 100));
+                if (storyId() !== currentStory || findInput()?.value !== `/res-radio ${command}`) {
+                    throw new Error("NovelAI did not retain the radio command.");
+                }
+                panel.style.display = "none";
+                status("action-status", "Radio command inserted. Press Send to apply it.");
+            } catch (error) {
+                status("action-status", error.message);
+            } finally {
+                busy = false;
+                layout();
+            }
+        };
+    }
+
     $("insert").onclick = async () => {
 
         if (busy) return;
@@ -2689,6 +2747,8 @@
             const originalAction = $("action").value.trim();
             const action = toSecondPerson(originalAction);
             const mode = $("mode").value;
+            const outgoingTitle = mode === "dj" ? $("outgoing-title").value.trim() : "";
+            const outgoingArtist = mode === "dj" ? $("outgoing-artist").value.trim() : "";
 
             const participants = readPeople().filter(
                 person => person.name
@@ -2708,6 +2768,24 @@
                 );
             }
 
+            if (outgoingArtist && !outgoingTitle) {
+                throw new Error("Enter the outgoing track title or clear its artist.");
+            }
+
+            const sceneChanged = () =>
+                currentStory !== storyId() ||
+                title !== $("title").value.trim() ||
+                artistName !== $("artist").value.trim() ||
+                originalAction !== $("action").value.trim() ||
+                mode !== $("mode").value ||
+                (mode === "dj" && (
+                    outgoingTitle !== $("outgoing-title").value.trim() ||
+                    outgoingArtist !== $("outgoing-artist").value.trim()
+                )) ||
+                JSON.stringify(participants) !== JSON.stringify(
+                    readPeople().filter(person => person.name)
+                );
+
             const names = participants.map(
                 person => normalize(person.name)
             );
@@ -2723,7 +2801,7 @@
 
             const includeLyrics =
                 $("auto-lyrics").checked &&
-                !["instrumental","hum"].includes(mode);
+                !["instrumental", "hum", "dj"].includes(mode);
 
             if (includeLyrics) {
 
@@ -2745,19 +2823,7 @@
                 }
             }
 
-            if (
-                currentStory !== storyId() ||
-                title !== $("title").value.trim() ||
-                artistName !== $("artist").value.trim() ||
-                originalAction !== $("action").value.trim() ||
-                mode !== $("mode").value ||
-                JSON.stringify(participants) !==
-                    JSON.stringify(
-                        readPeople().filter(
-                            person => person.name
-                        )
-                    )
-            ) {
+            if (sceneChanged()) {
 
                 throw new Error(
                     "Event changed. Try again."
@@ -2789,6 +2855,7 @@
                 mode,
 
                 performance:modes[mode],
+                ...(outgoingTitle ? { outgoingTitle, outgoingArtist } : {}),
 
                 participants:participants.map(
                     person => ({
@@ -2828,15 +2895,7 @@
 
             if (!input) return;
 
-            if (
-                title !== $("title").value.trim() ||
-                artistName !== $("artist").value.trim() ||
-                originalAction !== $("action").value.trim() ||
-                mode !== $("mode").value ||
-                JSON.stringify(participants) !== JSON.stringify(
-                    readPeople().filter(person => person.name)
-                )
-            ) {
+            if (sceneChanged()) {
                 throw new Error("Event changed. Try again.");
             }
 
@@ -2912,6 +2971,8 @@
             "artist",
             "album",
             "profile",
+            "outgoing-title",
+            "outgoing-artist",
             "action"
         ]) {
 
@@ -2979,7 +3040,9 @@
                 ? "The Send button is not available yet. Wait for the editor to finish loading or generating."
                 : "";
 
-        $("insert").disabled = busy || !(input || canSwitchToDo);
+        $("insert").disabled = busy;
+        $("radio-on").disabled = busy;
+        $("radio-off").disabled = busy;
         $("refresh").disabled = !input || !send || send.disabled;
         toggle.setAttribute(
             "aria-expanded",
