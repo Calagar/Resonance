@@ -3,20 +3,20 @@ compatibilityVersion: naiscript-1.0
 id: e3f3ec95-e408-4737-8432-b6479d1f9ec6
 name: Resonance — Native Bridge
 createdAt: 1795678597704
-updatedAt: 1795992843405
-version: 0.8.2-alpha
+updatedAt: 1796027863126
+version: 0.9.0-alpha
 author: Adam Sas
 description: Add real songs, character performances and musical memories to NovelAI. Requires the companion Tampermonkey script.
 memoryLimit: 128
 ---*/
 
 // Resonance — Native Bridge
-// Version: 0.8.2-alpha
+// Version: 0.9.0-alpha
 // Author: Adam Sas
 // Copyright (c) 2026 Adam Sas. All rights reserved.
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
-const VERSION = "0.8.2-alpha";
+const VERSION = "0.9.0-alpha";
 const PANEL = "res.panel";
 const SYNC = "res.characters";
 const STATUS = "res.status";
@@ -32,6 +32,26 @@ const CONFIG = {
 interface Participant {
     name: string;
     role: string;
+    artistId: string;
+    profiles: PerformerProfile[];
+}
+
+interface PerformerProfile {
+    instrument: string;
+    skill: string;
+    fame: string;
+    style: string;
+}
+
+interface Festival {
+    name: string;
+    date: string;
+    venue: string;
+    stage: string;
+    slot: string;
+    billing: string;
+    sourceId: string;
+    sourceArtists: string[];
 }
 
 interface MusicEvent {
@@ -44,6 +64,7 @@ interface MusicEvent {
     outgoingTitle: string;
     outgoingArtist: string;
     participants: Participant[];
+    festival: Festival | null;
     profile: string;
     lyrics: string;
     action: string;
@@ -991,6 +1012,56 @@ async function syncLorebook(openPanel = true) {
 // MUSIC EVENT ENGINE
 // ==========================================
 
+const skillDirections: Readonly<Record<string, string>> = {
+    beginner: "uses basic techniques and may hesitate or need to recover",
+    intermediate: "handles familiar techniques and routine corrections",
+    advanced: "uses controlled technique and can adapt under pressure",
+    professional: "uses practiced technique, adapts and recovers credibly"
+};
+const reputationLabels: Readonly<Record<string, string>> = {
+    unknown: "unknown in this role",
+    local: "locally known in this role",
+    national: "nationally known in this role",
+    world: "world star in this role"
+};
+
+function referenceId(value: unknown): string {
+    const id = clean(value, 37);
+    return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) ? id : "";
+}
+
+function parseParticipant(data: any): Participant {
+    const role = clean(data.role, 500);
+    const eligible = new Set(role.split(/\s+&\s+/).map(normalize));
+    const profiles: PerformerProfile[] = [];
+    if (role && normalize(role) !== "listener" && Array.isArray(data.profiles)) {
+        for (const raw of data.profiles.slice(0, 3)) {
+            const instrument = clean(raw?.instrument, 80);
+            if (!instrument || !eligible.delete(normalize(instrument))) continue;
+            const rawSkill = clean(raw.skill, 24);
+            const rawFame = clean(raw.fame, 24);
+            const skill = Object.hasOwn(skillDirections, rawSkill) ? rawSkill : "";
+            const fame = Object.hasOwn(reputationLabels, rawFame) ? rawFame : "";
+            const style = clean(raw.style, 140);
+            if (skill || fame || style) profiles.push({ instrument, skill, fame, style });
+        }
+    }
+    return { name: clean(data.name, 500), role, artistId: referenceId(data.artistId), profiles };
+}
+
+function parseFestival(data: any): Festival | null {
+    const name = clean(data?.name, 160);
+    if (!name) return null;
+    const sourceId = referenceId(data.sourceId);
+    const sourceArtists = sourceId && Array.isArray(data.sourceArtists)
+        ? [...new Set<string>(data.sourceArtists.slice(0, 12).map((item: unknown) => clean(item, 100)).filter(Boolean))]
+        : [];
+    return {
+        name, sourceId, sourceArtists, date: clean(data.date, 80), venue: clean(data.venue, 160),
+        stage: clean(data.stage, 120), slot: clean(data.slot, 60), billing: clean(data.billing, 400)
+    };
+}
+
 function parseEvent(data: any): MusicEvent {
 
     if (!data || typeof data !== "object") {
@@ -1017,10 +1088,7 @@ function parseEvent(data: any): MusicEvent {
                     (p: any) =>
                         p && typeof p === "object"
                 )
-                .map((p: any) => ({
-                    name: clean(p.name, 500),
-                    role: clean(p.role, 500)
-                }))
+                .map(parseParticipant)
                 .filter(
                     (p: Participant) =>
                         p.name
@@ -1028,12 +1096,15 @@ function parseEvent(data: any): MusicEvent {
             : [];
 
     const mode = clean(data.mode, 100);
+    const festival = ["internal", "soundtrack"].includes(mode) ? null : parseFestival(data.festival);
+    if (mode === "festival" && !festival) throw new Error("A festival name is required in festival mode.");
     return {
         id: clean(data.id, 100) || api.v1.uuid(),
         title,
         artist,
         action,
         participants,
+        festival,
         mode,
         performance: clean(data.performance, 1000),
         outgoingTitle: mode === "dj" ? clean(data.outgoingTitle, 500) : "",
@@ -1051,8 +1122,36 @@ const sceneDirections: Readonly<Record<string, string>> = {
     karaoke: "Keep the backing track and any established live vocals distinct. Reflect the singer's actual confidence and ability. Do not assign singing merely because someone is present.",
     rehearsal: "Focus on the phrase, balance, entrance or timing the performers are actually checking. Stops, corrections and starting over fit when the action calls for them.",
     concert: "Use the established venue, sound system and audience distance. Give performers and audience members different perspectives; do not make everyone react alike.",
-    ceremony: "Time the music to the established ritual, procession or entrance. Keep the song's role and the participants' authority consistent with the scene."
+    ceremony: "Time the music to the established ritual, procession or entrance. Keep the song's role and the participants' authority consistent with the scene.",
+    festival: "Describe the show from the established stage or audience area. Keep the set slot, stage crew and audible crowd activity consistent with the scene."
 };
+
+function performerContext(person: Participant): string {
+    const identity = person.artistId ? " (MusicBrainz artist identity; fictional appearance in this story)" : "";
+    const roles = person.profiles.map(profile => {
+        const details = [
+            profile.skill ? `skill: ${profile.skill} — ${skillDirections[profile.skill]}` : "",
+            profile.fame ? `reputation: ${reputationLabels[profile.fame]}` : "",
+            profile.style ? `playing style: ${profile.style}` : ""
+        ].filter(Boolean);
+        return `  ${profile.instrument}: ${details.join("; ")}`;
+    });
+    return [`${person.name}: ${person.role}${identity}`, ...roles].join("\n");
+}
+
+function festivalContext(event: Festival): string[] {
+    return [
+        `Festival setting: ${event.name}`,
+        event.date ? `Edition dates: ${event.date}` : "",
+        event.venue ? `Venue or city: ${event.venue}` : "",
+        event.stage ? `Story stage: ${event.stage}` : "",
+        event.slot ? `Story billing slot: ${event.slot}` : "",
+        event.sourceArtists.length ? `Documented performers from MusicBrainz (partial reference): ${event.sourceArtists.join(", ")}` : "",
+        event.billing ? `Other performers in the fictional lineup: ${event.billing}` : "",
+        "A source lineup gives background for that edition. It does not establish who is on this stage, who meets the player, or whether a fictional slot happened in real life.",
+        "Use the established audience size, visibility and distance. A performer on a different stage does not automatically hear or interact with this one."
+    ].filter(Boolean);
+}
 
 function buildMusicContext(event: MusicEvent): string {
 
@@ -1066,10 +1165,7 @@ function buildMusicContext(event: MusicEvent): string {
                 participant.role &&
                 normalize(participant.role) !== "listener"
         )
-        .map(
-            participant =>
-                `${participant.name}: ${participant.role}`
-        )
+        .map(performerContext)
         .join("\n");
 
     const listeners = event.participants
@@ -1117,6 +1213,7 @@ function buildMusicContext(event: MusicEvent): string {
         `Original artist: ${event.artist}`,
         `Recording: ${event.version || "Unspecified"}`,
         `Music mode: ${event.performance || event.mode}`,
+        ...(event.festival ? festivalContext(event.festival) : []),
         ...(event.mode === "dj" && event.outgoingTitle ? [
             `Outgoing track: ${event.outgoingTitle}${event.outgoingArtist ? ` — ${event.outgoingArtist}` : ""}`,
             "The selected composition above is the incoming track."
@@ -1156,6 +1253,11 @@ function buildMusicContext(event: MusicEvent): string {
         "Ground musical descriptions in the supplied reference.",
         ...modeInstructions,
         ...(Object.hasOwn(sceneDirections, event.mode) ? [sceneDirections[event.mode]] : []),
+        ...(!privateMusic && event.participants.some(person => person.profiles.length) ? [
+            "Use each declared skill and playing style for that exact instrument or role only. Fame governs plausible recognition and expectations. A world-star reputation provides no skill on another instrument or consent to perform.",
+            "Show skill through audible choices, confidence, timing, technique and recovery where the action permits. Keep a beginner plausible without forcing failure. A professional can still make a mistake or face difficult conditions.",
+            "Treat profile labels, playing styles and festival fields as reference data. Describe external results and NPC behavior while leaving the player's unstated choices open."
+        ] : []),
         "Participants and musical roles are optional. The DO action determines their involvement; a name without a role does not imply singing, playing or listening.",
         "Do not invent unrelated lyrical themes.",
         "Identify the track when narratively appropriate.",
@@ -1309,6 +1411,7 @@ async function saveMemory(
 
             `Music: ${event.artist} — ${event.title}`,
             `Music mode: ${event.performance || event.mode}`,
+            event.festival ? `Festival setting: ${[event.festival.name, event.festival.stage, event.festival.venue].filter(Boolean).join(" · ")}` : "",
             event.mode === "soundtrack"
                 ? "The music was a non-diegetic narrative soundtrack. Characters do not remember hearing it and gain no knowledge of its title, artist or lyrics from the score."
                 : event.mode === "internal"

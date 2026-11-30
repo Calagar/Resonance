@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.9.1-alpha
+
+- Add a **Set setlist.fm API key** button inside **Past concert setlists**, so it is accessible directly from the NovelAI editor. The button opens a prompt and shows whether a key is saved. This update requires only the browser companion.
+
+## 0.9.0-alpha
+
+### Added
+
+- Set each character’s proficiency, reputation and playing style independently for each instrument or musical role. Combined roles have separate profiles, and the browser remembers profiles within each story.
+- Set a performance at a fictional or real festival, including DJ performances. Enter the edition, venue, stage and slot manually, or look up an edition in MusicBrainz for its date, documented venue and available credits.
+- Add real artists to the scene using MusicBrainz artist search. The Native Bridge distinguishes documented performers from fictional billing and keeps character proficiency separate from reputation.
+- Browse past concerts and song lists by artist and optional year. Each user supplies their own setlist.fm key through the Tampermonkey menu. Setlist.fm results stay in the reference panel.
+
+### Verification
+
+Local checks cover separate instrument settings, the festival and DJ prompts, private credential configuration and the outgoing setlist.fm request. Live NovelAI generation and authenticated setlist.fm lookup remain unverified.
+
 ## 0.8 alpha — 2026-11-30
 
 **Tampermonkey companion 0.8.0-alpha · Native Bridge 0.8.2-alpha**

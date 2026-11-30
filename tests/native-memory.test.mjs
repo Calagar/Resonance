@@ -130,6 +130,51 @@ test('DJ sets retain both tracks and add transition guidance without lyrics', as
     assert.doesNotMatch(context, /fixture lyric text/);
 });
 
+test('performance skill, reputation and style apply to each instrument independently', async () => {
+    const app = await runtime();
+    const result = await app.begin(false, 'performance-profile', {
+        mode: 'band', participants: [
+            {name: 'Mira', role: 'Vocals & acoustic guitar', profiles: [
+                {instrument: 'Vocals', skill: 'professional', fame: 'world', style: 'soft phrasing'},
+                {instrument: 'acoustic guitar', skill: 'beginner', fame: 'unknown', style: 'simple fingerpicking'},
+                {instrument: 'Piano', skill: 'advanced', style: 'irrelevant instrument'}
+            ]},
+            {name: 'Ivo', role: 'Listener', profiles: [{instrument: 'Listener', skill: 'professional', style: 'invalid listener profile'}]}
+        ]
+    });
+    assert.equal(result.stopGeneration, false);
+    const {temporaryLorebookEntries:[entry]} = await app.hooks.get('onBeforeContextBuild')({continuityId: 'generation'});
+    assert.match(entry.content, /Vocals: skill: professional.*world star.*soft phrasing/);
+    assert.match(entry.content, /acoustic guitar: skill: beginner.*unknown.*simple fingerpicking/);
+    assert.match(entry.content, /reputation provides no skill on another instrument/);
+    assert.doesNotMatch(entry.content, /irrelevant instrument|invalid listener profile/);
+});
+
+test('festival credits remain distinct from story bookings, and festival settings work with DJ mode', async () => {
+    const app = await runtime();
+    const result = await app.begin(true, 'festival-and-dj', {
+        mode: 'dj', outgoingTitle: 'Previous recording', outgoingArtist: 'Previous artist',
+        participants: [{name: 'Example DJ', role: 'DJ', artistId: 'c3da9a4d-a22f-4a4b-9bfd-da7f5519d955',
+            profiles: [{instrument: 'DJ', skill: 'advanced', fame: 'local', style: 'gradual blends'}]}],
+        festival: {name: 'Reference Festival', date: '2025', venue: 'Harbor Park', stage: 'Side Stage',
+            slot: 'Opening act', billing: 'Fictional guest', sourceId: 'c3da9a4d-a22f-4a4b-9bfd-da7f5519d956',
+            sourceArtists: ['Documented headliner', 'Documented headliner']}
+    });
+    assert.match(result.inputText,/mixing from “Previous recording”/);
+    const {temporaryLorebookEntries:[entry]} = await app.hooks.get('onBeforeContextBuild')({continuityId: 'generation'});
+    for (const phrase of ['Festival setting: Reference Festival', 'Edition dates: 2025', 'Harbor Park',
+        'Story stage: Side Stage', 'Story billing slot: Opening act',
+        'Documented performers from MusicBrainz (partial reference): Documented headliner',
+        'Other performers in the fictional lineup: Fictional guest', 'gradual blends',
+        'fictional appearance in this story', 'different stage does not automatically hear']) {
+        assert.ok(entry.content.includes(phrase), phrase);
+    }
+    assert.doesNotMatch(entry.content,/Documented headliner, Documented headliner/);
+    app.respond(['A fictional festival performance.'], true);
+    await app.finish();
+    assert.match([...app.entries.values()][0].text,/Festival setting: Reference Festival · Side Stage · Harbor Park/);
+});
+
 test('inactive radio tolerates callbacks without a continuity ID', async () => {
     const app = await runtime();
     await app.hooks.get('onGenerationRequested')({});

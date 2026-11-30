@@ -1,12 +1,12 @@
 # Resonance — Setup & User Guide
 
-Native Bridge 0.8.2-alpha · Tampermonkey 0.8.0-alpha · Adam Sas
+Native Bridge 0.9.0-alpha · Tampermonkey 0.9.1-alpha · Adam Sas
 
 Add songs, performances, inner music and cinematic soundtracks to NovelAI stories. Requires the companion Tampermonkey script.
 
 ## Alpha status
 
-Android Firefox with Tampermonkey was confirmed working on a physical phone by the project maintainer on 27 November 2026. This release also passed local browser fixtures and Native API simulations. iPhone Safari remains unverified. The recurring report of Insert remaining disabled for a later song is still under investigation; if Insert is unavailable, select DO manually and check that the action field is editable.
+The maintainer confirmed 0.7.19-alpha on a physical Android phone using Firefox with Tampermonkey. The current release passed local checks for performer settings, festival context and setlist.fm credential handling. Live NovelAI generation, authenticated setlist.fm lookup and iPhone Safari remain unverified for this release. If Insert is unavailable, select DO manually and check that the action field is editable.
 
 ## 01. Set up Tampermonkey on a computer
 
@@ -21,7 +21,7 @@ Android Firefox with Tampermonkey was confirmed working on a physical phone by t
 2. Click the **+** tab / **Add a new script** option.
 3. Select and replace all template code with the complete contents of `Resonance-for-NovelAI.user.js`, including the metadata at the top.
 4. Use the editor’s **Save** command. In the dashboard, confirm that **Resonance for NovelAI** is enabled. Keep one enabled copy of Resonance.
-5. Reload NovelAI. If Tampermonkey asks about external connections, the script uses **musicbrainz.org** for song search and **lrclib.net** for lyrics.
+5. Reload NovelAI. If Tampermonkey asks about external connections, the script uses **musicbrainz.org** for recordings, artists and festival editions, **lrclib.net** for lyrics and **api.setlist.fm** for optional past concert searches.
 
 The paste-and-save installation flow is covered in the [official Tampermonkey installation instructions](https://www.tampermonkey.net/faq.php?locale=en&q=Q102). Other Tampermonkey options can stay at their defaults.
 
@@ -70,6 +70,40 @@ Click **Refresh** to load detected Lorebook characters. Generation must be idle 
 
 *Example characters: Mira performs; Elias listens. Up to 20 participants can be added across both groups.*
 
+## Performer profiles, festivals and past setlists
+
+### Set skill, reputation and playing style
+
+1. Go to **Participants / performers → + Add participant**. Enter a character name or select one with **Browse characters**.
+2. In **Musical role (optional)**, select **Acoustic guitar**, **Piano**, **DJ** or another role. Select **Other** to enter a custom instrument. The **Performance profile** appears after you provide both a name and role.
+3. Open **Performance profile**. Choose **Beginner**, **Intermediate**, **Advanced** or **Professional** under **Skill**. **Use story context** leaves the choice to the model.
+4. Choose reputation separately, from **Unknown** to **World star**. Enter a short description in **Playing style**, such as “precise fingerpicking with soft dynamics” or “quick, clean transitions without heavy effects.”
+
+A role such as **Vocals & acoustic guitar** opens a profile for each part. Mira can be a professional guitarist with a local reputation and a beginner vocalist in the same scene. The browser remembers settings per story, character and role. The Bridge uses the settings as generation guidance.
+
+![Performance profile for a professional acoustic guitarist who is locally known](images/Resonance-guide-profile.jpg)
+
+### Use a real or fictional festival
+
+1. Choose **Festival performance** as the music mode. For a DJ set or another mode, open **Festival & stage** and tick **Use a festival setting**.
+2. Enter a festival name manually, or search MusicBrainz and pick an edition. The lookup can fill the date and a documented venue and show performer credits when the edition has those records. It uses no setlist.fm key.
+3. Enter the stage, your act’s spot in the show and any other names you want in the story’s lineup. **Find a real artist** adds a MusicBrainz artist or band to the scene as a participant. Choose their role in the scene yourself.
+4. Choose a song, write your DO action, then use **Insert → Send**. The Bridge distinguishes documented credits from the lineup you supply for the story. MusicBrainz coverage varies by edition. [MusicBrainz event search documentation](https://musicbrainz.org/doc/MusicBrainz_API/Search/EventSearch).
+
+![Festival and stage settings for a fictional opening act at Riverlight Festival](images/Resonance-guide-festival.jpg)
+
+### Set up the optional setlist.fm API
+
+1. Sign in to setlist.fm and register an app in **Settings → Apps**. Use your own API key. If asked for an application description, you can enter “Resonance is a noncommercial NovelAI companion that displays past concert setlists for writing reference and links to the original listings.” [setlist.fm app settings](https://www.setlist.fm/settings/apps).
+2. In NovelAI, open **Resonance → Past concert setlists → Set setlist.fm API key**. Enter the key in the prompt. Look for **API key saved in Tampermonkey**. To change it, open the same prompt and enter the replacement. Submit an empty value to remove the saved key.
+3. Enter an artist and optionally a four-digit year, then choose **Find past concerts**. Open a result to see the songs and the link to the original concert listing.
+
+The userscript stores the key in Tampermonkey and sends it in the `x-api-key` request header to `api.setlist.fm` for the past concert search. Setlists are displayed in the panel as references. This search covers past concert records. If the service rejects the key, reopen the prompt and check that you used the key from your setlist.fm app. [Search endpoint](https://api.setlist.fm/docs/1.0/resource__1.0_search_setlists.html) · [setlist.fm terms](https://www.setlist.fm/help/terms).
+
+![Past concert setlists section showing Set setlist.fm API key above the search inputs](images/Resonance-guide-setlist.jpg)
+
+*The three images above show the userscript running locally with example data.*
+
 ## 06. Write your action and send
 
 1. Choose whether to include lyrics. You can review or edit the reference under **Lyrics & recording variants**. Only include lyrics you are authorized to use.
@@ -89,7 +123,7 @@ With lyrics supplied, the Native Bridge asks for one brief, exact lyric fragment
 
 ## 07. Use Resonance on a phone
 
-Use **Native Bridge 0.8.2-alpha** with **Tampermonkey userscript 0.8.0-alpha**. Transfer the supplied files to your phone for setup. Import the Native Bridge file in NovelAI and install the userscript in Tampermonkey.
+Use **Native Bridge 0.9.0-alpha** with **Tampermonkey userscript 0.9.1-alpha**. Transfer the supplied files to your phone for setup. Import the Native Bridge file in NovelAI and install the userscript in Tampermonkey.
 
 **The two parts are installed separately.** The Native Bridge is saved inside NovelAI, at account or story level. Tampermonkey and its Resonance userscript must also be installed in the browser you use on the phone; installing them on your computer does not install them on the phone.
 
@@ -112,7 +146,7 @@ This setup has not yet been validated with Resonance on a physical iPhone.
 
 ### Finish setup in NovelAI
 
-1. Open your story and confirm that **Native Bridge 0.8.2-alpha** is enabled. Use the **User Scripts** window in the goose menu or the Advanced tab. If it is missing, import the supplied `Resonance-Native-Bridge.naiscript` file there. If you saved it as a story script on your computer, open that same story.
+1. Open your story and confirm that **Native Bridge 0.9.0-alpha** is enabled. Use the **User Scripts** window in the goose menu or the Advanced tab. If it is missing, import the supplied `Resonance-Native-Bridge.naiscript` file there. If you saved it as a story script on your computer, open that same story.
 2. Allow **Lorebook editing** when Resonance requests it for musical memory saving.
 3. Select **Text Adventure → DO mode** and reload the whole page. Look for the labeled **Resonance** button in the bottom editor toolbar. On narrow screens it becomes a waveform icon immediately after SAY, in the same row. Wait for the bottom toolbar to finish loading; the button appears only there. Start in a normal browser tab.
 4. Choose a song, optionally add participants, and write your DO action. Tap **Insert**, then NovelAI’s **Send**. The workflow is the same as on a computer.
@@ -127,7 +161,7 @@ The phone panel fits the visible screen area and provides larger touch controls.
 
 *Version 0.7.19-alpha in a local reconstruction of the mobile toolbar inspected on live NovelAI. The launcher collapses to its waveform icon beside SAY without creating a separate Resonance row. The maintainer subsequently confirmed operation in Firefox for Android with Tampermonkey.*
 
-If the icon is still missing, open Tampermonkey’s menu on the NovelAI page and choose **Open Resonance 0.8.0-alpha**. It opens the panel after successful initialization or shows the captured startup error. Report the exact message. If this menu item is missing too, check whether the current userscript is executing in that tab. [Tampermonkey menu command reference](https://www.tampermonkey.net/documentation.php?q=GM_registerMenuCommand).
+If the icon is still missing, open Tampermonkey’s menu on the NovelAI page and choose **Open Resonance 0.9.1-alpha**. It opens the panel after successful initialization or shows the captured startup error. Report the exact message. If this menu item is missing too, check whether the current userscript is executing in that tab. [Tampermonkey menu command reference](https://www.tampermonkey.net/documentation.php?q=GM_registerMenuCommand).
 
 ### What about mobile Chrome?
 
@@ -146,7 +180,7 @@ For Android, use the confirmed Firefox + Tampermonkey setup above. The Safari in
 
 Resonance supplies musical text context for the next generation. Audio playback is not included. Search and lyric availability depend on MusicBrainz and LRCLIB.
 
-**Visible RES_SYNC_BEGIN data or a missing phone button:** update the phone’s Tampermonkey script to 0.8.0-alpha, save it, keep one copy enabled, and reload the entire NovelAI page. The companion supports input and textarea action fields, waits for the editor toolbar and hides valid internal sync packets even while the action field is unavailable.
+**Visible RES_SYNC_BEGIN data or a missing phone button:** update the phone’s Tampermonkey script to 0.9.1-alpha, save it, keep one copy enabled, and reload the entire NovelAI page. The companion supports input and textarea action fields, waits for the editor toolbar and hides valid internal sync packets even while the action field is unavailable.
 
 <small>Resonance screenshots show the real userscript interface rendered locally with fictional sample data. Desktop panel examples show the earlier 0.7.6-alpha interface; the phone panel preview shows 0.7.12-alpha, and the toolbar previews show 0.7.19-alpha. These images are illustrations. Android Firefox + Tampermonkey operation was confirmed separately by the maintainer on 27 November 2026. The live toolbar structure was inspected that day; independent live generation testing has not been performed. Tampermonkey setup instructions link to its official documentation. Setup references checked on 26 November 2026.</small>
 

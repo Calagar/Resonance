@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name         Resonance for NovelAI
 // @namespace    novelai.resonance
-// @version      0.8.0-alpha
+// @version      0.9.1-alpha
 // @description  Music. Characters. Memories.
 // @author       Adam Sas
 // @copyright    2026 Adam Sas
@@ -11,8 +11,12 @@
 // @match        https://*.novelai.net/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_registerMenuCommand
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_deleteValue
 // @connect      musicbrainz.org
 // @connect      lrclib.net
+// @connect      api.setlist.fm
 // @noframes
 // @run-at       document-idle
 // ==/UserScript==
@@ -205,7 +209,7 @@
 
     "use strict";
 
-    const VERSION = "0.8.0-alpha";
+    const VERSION = "0.9.1-alpha";
     const MAX_PARTICIPANTS = 20;
 
     const SEND = 'button[aria-label="Send"]';
@@ -253,7 +257,8 @@
         karaoke: "Karaoke",
         rehearsal: "Rehearsal / soundcheck",
         concert: "Live concert",
-        ceremony: "Ceremony / procession"
+        ceremony: "Ceremony / procession",
+        festival: "Festival performance"
     };
 
     const sceneHints = {
@@ -262,7 +267,8 @@
         karaoke: "Assign a singer if you want one. The selected song can have a backing track.",
         rehearsal: "Describe the part being practiced or the sound the group is checking.",
         concert: "Set the venue and the roles of the performers or audience.",
-        ceremony: "Use the music to accompany the established ritual or procession."
+        ceremony: "Use the music to accompany the established ritual or procession.",
+        festival: "Choose a festival and stage, then set up the performers for your scene."
     };
 
     const roles = [
@@ -287,8 +293,20 @@
         "DJ",
         "MC",
         "Sound engineer",
+        "Trumpet",
+        "Saxophone",
+        "Clarinet",
+        "Accordion",
+        "Organ",
+        "Synthesizer",
+        "Turntables",
         "Other"
     ];
+    const skillLevels = { "": "Use story context", beginner: "Beginner", intermediate: "Intermediate",
+        advanced: "Advanced", professional: "Professional" };
+    const fameLevels = { "": "Use story context", unknown: "Unknown", local: "Locally known",
+        national: "Nationally known", world: "World star" };
+    const festivalFields = ["name", "date", "venue", "stage", "slot", "billing"];
 
     let characters = [];
     let categories = [];
@@ -305,6 +323,11 @@
     let mountedToolbar = null;
     let queue = Promise.resolve();
     let nextRequest = 0;
+    let festivalRecord = null;
+    let festivalRevision = 0;
+    let artistRevision = 0;
+    let setlistRevision = 0;
+    const SETLIST_KEY = "resonance.setlist.api-key";
 
     const searchCache = new Map();
     const lyricsCache = new Map();
@@ -587,7 +610,7 @@
         cache.set(key, value);
     }
 
-    function request(url) {
+    function request(url, headers = {}) {
 
         return new Promise((resolve, reject) => {
 
@@ -599,7 +622,8 @@
                 timeout: 20000,
 
                 headers: {
-                    Accept: "application/json"
+                    Accept: "application/json",
+                    ...headers
                 },
 
                 onload(result) {
@@ -1031,6 +1055,12 @@
             background:#222437;
         }
 
+        #res-panel .res-performance-profile + .res-performance-profile {
+            margin-top:12px;
+            padding-top:12px;
+            border-top:1px solid #45465e;
+        }
+
         #res-results,
         #res-panel .res-picker {
             display:flex;
@@ -1261,6 +1291,45 @@
             <label for="res-outgoing-artist">Outgoing track artist (optional)</label>
             <input id="res-outgoing-artist" maxlength="500">
         </div>
+        <details id="res-festival-details">
+            <summary>Festival & stage</summary>
+            <label class="res-check"><input type="checkbox" id="res-festival-enabled"> Use a festival setting</label>
+            <label for="res-festival-query">Find a festival edition on MusicBrainz</label>
+            <div class="res-row">
+                <input id="res-festival-query" maxlength="120" placeholder="Festival name or year">
+                <button id="res-festival-search" class="res-secondary">Search</button>
+            </div>
+            <div id="res-festival-status" class="res-caption" role="status"></div>
+            <div id="res-festival-results"></div>
+            <label for="res-festival-name">Festival name</label>
+            <input id="res-festival-name" maxlength="160" placeholder="Choose a result or enter your own">
+            <label for="res-festival-date">Edition date (optional)</label>
+            <input id="res-festival-date" maxlength="80" placeholder="2026 or 12–14 June">
+            <label for="res-festival-venue">Venue or city (optional)</label>
+            <input id="res-festival-venue" maxlength="160">
+            <label for="res-festival-stage">Stage (optional)</label>
+            <input id="res-festival-stage" maxlength="120" placeholder="Main stage, side stage, club tent">
+            <label for="res-festival-slot">Slot in your story (optional)</label>
+            <select id="res-festival-slot">
+                <option value="">Use story context</option>
+                <option>Opening act</option><option>Support act</option><option>Guest appearance</option>
+                <option>Headline set</option><option>Closing set</option>
+            </select>
+            <label for="res-festival-billing">Other performers in your story (optional)</label>
+            <input id="res-festival-billing" maxlength="400" placeholder="Names to include in the fictional lineup">
+        </details>
+        <details>
+            <summary>Past concert setlists</summary>
+            <button id="res-setlist-key" type="button" class="res-secondary">Set setlist.fm API key</button>
+            <div id="res-setlist-key-status" class="res-caption" role="status"></div>
+            <label for="res-setlist-artist">Artist</label>
+            <input id="res-setlist-artist" maxlength="120" placeholder="Enter a real artist or band">
+            <label for="res-setlist-year">Year (optional)</label>
+            <input id="res-setlist-year" inputmode="numeric" maxlength="4" placeholder="e.g. 2010">
+            <button id="res-setlist-search" class="res-secondary">Find past concerts</button>
+            <div id="res-setlist-status" class="res-caption" role="status"></div>
+            <div id="res-setlist-results"></div>
+        </details>
         <details>
             <summary>Random radio show</summary>
             <div class="res-caption">Optionally cue a random track or DJ announcement in later scenes where a radio is audible.</div>
@@ -1302,6 +1371,15 @@
             class="res-secondary">
             + Add participant
         </button>
+        <details>
+            <summary>Find a real artist</summary>
+            <div class="res-row">
+                <input id="res-artist-query" maxlength="120" placeholder="Artist or stage name" aria-label="Artist or stage name">
+                <button id="res-artist-search" class="res-secondary">Search</button>
+            </div>
+            <div id="res-artist-status" class="res-caption" role="status"></div>
+            <div id="res-artist-results"></div>
+        </details>
 
         <h4>Audience / Listeners</h4>
         <div id="res-listeners"></div>
@@ -1874,6 +1952,84 @@
     // PERFORMERS AND AUDIENCE
     // ======================================
 
+    function performanceRoles(role) {
+        const seen = new Set();
+        return role.split(/\s+&\s+/).map(label => label.trim()).filter(label => {
+            const key = normalize(label);
+            if (!key || seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        }).slice(0, 3);
+    }
+
+    function performerProfileKey(storyKey, name, role) {
+        const roleKey = normalize(role).replace(/^(?:lead|backing) vocals$/, "vocals");
+        return "resonance.performer.v1:" + JSON.stringify([storyKey, normalize(name), roleKey]);
+    }
+
+    function loadPerformerProfile(key) {
+        try {
+            const saved = JSON.parse(localStorage.getItem(key));
+            if (saved && typeof saved === "object") return {
+                skill: Object.hasOwn(skillLevels, saved.skill) ? saved.skill : "",
+                fame: Object.hasOwn(fameLevels, saved.fame) ? saved.fame : "",
+                style: typeof saved.style === "string" ? saved.style.slice(0, 140) : ""
+            };
+        } catch {}
+        return { skill: "", fame: "", style: "" };
+    }
+
+    function readProfileFields(group) {
+        return {
+            instrument: group.dataset.instrument.slice(0, 80),
+            skill: group.querySelector(".res-skill").value,
+            fame: group.querySelector(".res-fame").value,
+            style: group.querySelector(".res-playing-style").value.trim().slice(0, 140)
+        };
+    }
+
+    function profileControl(choices, className, label, value) {
+        const select = el("select", undefined, className);
+        select.setAttribute("aria-label", label);
+        for (const [key, text] of Object.entries(choices)) {
+            const option = el("option", text);
+            option.value = key;
+            select.append(option);
+        }
+        select.value = value;
+        return select;
+    }
+
+    function renderPerformerProfiles(container, name, role) {
+        const instruments = name.trim() ? performanceRoles(role) : [];
+        container.hidden = !instruments.length;
+        container.querySelector(".res-performance-fields").replaceChildren(...instruments.map(instrument => {
+            const key = performerProfileKey(storyId(), name, instrument);
+            const saved = loadPerformerProfile(key);
+            const fields = el("div", undefined, "res-performance-profile");
+            fields.dataset.instrument = instrument;
+            const skill = profileControl(skillLevels, "res-skill", instrument + " skill", saved.skill);
+            const fame = profileControl(fameLevels, "res-fame", instrument + " reputation", saved.fame);
+            const style = el("input", undefined, "res-playing-style");
+            style.setAttribute("aria-label", instrument + " playing style");
+            style.placeholder = "e.g. precise phrasing or quick, clean transitions";
+            style.maxLength = 140;
+            style.value = saved.style;
+            fields.append(el("strong", instrument), el("label", "Skill"), skill,
+                el("label", "Reputation"), fame, el("label", "Playing style (optional)"), style);
+            fields.onchange = () => {
+                const { skill, fame, style } = readProfileFields(fields);
+                try {
+                    if (skill || fame || style) localStorage.setItem(key, JSON.stringify({ skill, fame, style }));
+                    else localStorage.removeItem(key);
+                } catch {
+                    status("action-status", "Performer settings could not be saved. They still apply to this scene.");
+                }
+            };
+            return fields;
+        }));
+    }
+
     function readPeople() {
 
         return [
@@ -1884,6 +2040,8 @@
                 ".res-role"
             )?.value;
 
+            const profiles = [...row.querySelectorAll(".res-performance-profile")]
+                .map(readProfileFields).filter(profile => profile.skill || profile.fame || profile.style);
             return {
                 name: row.querySelector(
                     ".res-name"
@@ -1895,7 +2053,9 @@
                         ? row.querySelector(
                             ".res-custom"
                         ).value.trim()
-                        : role || ""
+                        : role || "",
+                ...(profiles.length ? { profiles } : {}),
+                ...(row.dataset.artistId ? { artistId: row.dataset.artistId } : {})
             };
         });
     }
@@ -1916,7 +2076,8 @@
     function addPerson(
         group = "performer",
         initialName = "",
-        initialRole = ""
+        initialRole = "",
+        artistId = ""
     ) {
 
         if (
@@ -1931,6 +2092,8 @@
         );
 
         row.dataset.group = group;
+        if (artistId) row.dataset.artistId = artistId;
+        let refreshProfile = () => {};
 
         const header = el(
             "div",
@@ -2046,6 +2209,8 @@
                 button.onclick = () => {
 
                     name.value = entry.name;
+                    delete row.dataset.artistId;
+                    refreshProfile();
                     picker.hidden = true;
                     refreshPickers();
                 };
@@ -2067,7 +2232,11 @@
             picker.hidden = false;
         }
 
-        name.oninput = () => renderPicker();
+        name.oninput = () => {
+            delete row.dataset.artistId;
+            refreshProfile();
+            renderPicker();
+        };
         name.onfocus = () => renderPicker();
 
         name.onblur = () => {
@@ -2145,16 +2314,25 @@
 
             custom.hidden = role.value !== "Other";
 
+            const performanceDetails = el("details");
+            performanceDetails.append(el("summary", "Performance profile"), el("div", undefined, "res-performance-fields"));
+            refreshProfile = () => renderPerformerProfiles(
+                performanceDetails, name.value, role.value === "Other" ? custom.value : role.value
+            );
             role.onchange = () => {
 
                 custom.hidden =
                     role.value !== "Other";
+                refreshProfile();
             };
+            custom.oninput = refreshProfile;
+            refreshProfile();
 
             row.append(
                 el("label", "Musical role (optional)"),
                 role,
-                custom
+                custom,
+                performanceDetails
             );
         }
 
@@ -2176,6 +2354,12 @@
 
         const mode = $("mode").value;
         $("dj-details").hidden = mode !== "dj";
+        const festivalDetails = $("festival-details");
+        festivalDetails.hidden = ["internal", "soundtrack"].includes(mode);
+        if (mode === "festival" && !festivalDetails.hidden) {
+            festivalDetails.open = true;
+            $("festival-enabled").checked = true;
+        }
 
         $("mode-hint").textContent = mode === "internal"
             ? "Only the character named in your action experiences the music internally. Others cannot hear it."
@@ -2192,6 +2376,242 @@
     // ======================================
     // MUSICBRAINZ SEARCH
     // ======================================
+
+    function musicBrainzQuote(value) {
+        return '"' + value.replace(/["\\]/g, character => "\\" + character) + '"';
+    }
+
+    function musicBrainzId(value) {
+        return typeof value === "string" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value) ? value : "";
+    }
+
+    function eventDates(event) {
+        const begin = event["life-span"]?.begin;
+        const end = event["life-span"]?.end;
+        return [begin, end !== begin ? end : ""].filter(value => typeof value === "string" && value).join(" – ");
+    }
+
+    function readFestival(mode) {
+        if (["internal", "soundtrack"].includes(mode) || (!$("festival-enabled").checked && mode !== "festival")) return null;
+        return {
+            ...Object.fromEntries(festivalFields.map(key => [key, $("festival-" + key).value.trim()])),
+            sourceId: festivalRecord?.id || "",
+            sourceArtists: festivalRecord?.artists || []
+        };
+    }
+
+    for (const field of ["name", "date", "venue"]) {
+        $("festival-" + field).oninput = () => {
+            festivalRevision++;
+            festivalRecord = null;
+            status("festival-status", "Custom setting. Search again to restore the MusicBrainz reference.");
+        };
+    }
+
+    async function useFestival(result, revision) {
+        const activeStory = storyId();
+        $("festival-enabled").checked = true;
+        $("festival-name").value = result.name.slice(0, 160);
+        $("festival-date").value = eventDates(result).slice(0, 80);
+        $("festival-venue").value = "";
+        $("festival-results").replaceChildren();
+        festivalRecord = { id: result.id, artists: [] };
+        status("festival-status", "Loading documented venue and performers…");
+        try {
+            const event = await mbRequest("https://musicbrainz.org/ws/2/event/" + result.id + "?inc=artist-rels+place-rels&fmt=json");
+            if (revision !== festivalRevision || activeStory !== storyId()) return;
+            const relations = Array.isArray(event.relations) ? event.relations : [];
+            const places = [...new Set(relations.filter(relation => relation?.place && /held at|venue/i.test(relation.type))
+                .map(relation => relation.place.name).filter(name => typeof name === "string" && name))];
+            const artists = [...new Set(relations.filter(relation => relation?.artist && /performer|support act/i.test(relation.type))
+                .map(relation => relation.artist.name).filter(name => typeof name === "string" && name))]
+                .slice(0, 12).map(name => name.slice(0, 100));
+            festivalRecord = { id: result.id, artists };
+            $("festival-venue").value = places.join(", ").slice(0, 160);
+            status("festival-status", artists.length
+                ? "Documented performers (may be incomplete): " + artists.join(", ")
+                : "No direct performers were returned for this edition. You can enter names for your story.");
+        } catch (error) {
+            if (revision === festivalRevision && activeStory === storyId()) {
+                status("festival-status", "Edition selected. Details could not be loaded. Enter the venue or lineup manually.");
+            }
+        }
+    }
+
+    $("festival-search").onclick = async () => {
+        const query = $("festival-query").value.trim();
+        if (!query) return status("festival-status", "Enter a festival name.");
+        const revision = ++festivalRevision;
+        const activeStory = storyId();
+        $("festival-results").replaceChildren();
+        status("festival-status", "Searching MusicBrainz…");
+        try {
+            const expression = "event:" + musicBrainzQuote(query) + ' AND type:"Festival"';
+            const data = await mbRequest("https://musicbrainz.org/ws/2/event/?query=" + encodeURIComponent(expression) + "&fmt=json&limit=15");
+            if (revision !== festivalRevision || activeStory !== storyId()) return;
+            const results = (Array.isArray(data.events) ? data.events : []).filter(result =>
+                musicBrainzId(result?.id) && typeof result.name === "string" && !result.cancelled &&
+                (result.type || "").toLowerCase() === "festival");
+            for (const result of results.slice(0, 8)) {
+                const button = el("button", undefined, "res-option");
+                button.append(el("strong", result.name), el("div", eventDates(result) || "Festival date not listed", "res-caption"));
+                button.onclick = () => useFestival(result, ++festivalRevision);
+                $("festival-results").append(button);
+            }
+            status("festival-status", results.length ? "Choose an edition." : "No festival editions found. Enter a setting manually.");
+        } catch (error) {
+            if (revision === festivalRevision && activeStory === storyId()) status("festival-status", "Festival search failed. You can enter a setting manually.");
+        }
+    };
+
+    $("artist-search").onclick = async () => {
+        const query = $("artist-query").value.trim();
+        if (!query) return status("artist-status", "Enter an artist or stage name.");
+        const revision = ++artistRevision;
+        const activeStory = storyId();
+        $("artist-results").replaceChildren();
+        status("artist-status", "Searching MusicBrainz…");
+        try {
+            const data = await mbRequest("https://musicbrainz.org/ws/2/artist/?query=" + encodeURIComponent(musicBrainzQuote(query)) + "&fmt=json&limit=8");
+            if (revision !== artistRevision || activeStory !== storyId()) return;
+            const artists = (Array.isArray(data.artists) ? data.artists : []).filter(artist =>
+                musicBrainzId(artist?.id) && typeof artist.name === "string");
+            for (const artist of artists) {
+                const button = el("button", undefined, "res-option");
+                button.append(el("strong", artist.name), el("div",
+                    [artist.disambiguation, artist.type, artist.country].filter(Boolean).join(" · "), "res-caption"));
+                button.onclick = () => {
+                    if (readPeople().some(person => normalize(person.name) === normalize(artist.name))) {
+                        return status("artist-status", "That name is already in this scene.");
+                    }
+                    if ($("add-performer").disabled) return status("artist-status", "The participant list is full.");
+                    addPerson("performer", artist.name, "", artist.id);
+                    $("artist-results").replaceChildren();
+                    status("artist-status", artist.name + " added. Choose a musical role to set their profile.");
+                };
+                $("artist-results").append(button);
+            }
+            status("artist-status", artists.length ? "Choose an artist." : "No artists found.");
+        } catch (error) {
+            if (revision === artistRevision && activeStory === storyId()) status("artist-status", "Artist search failed. Enter a name manually instead.");
+        }
+    };
+
+    for (const kind of ["festival", "artist"]) {
+        $(kind + "-query").onkeydown = event => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                $(kind + "-search").click();
+            }
+        };
+        $(kind + "-query").oninput = () => {
+            if (kind === "festival") festivalRevision++;
+            else artistRevision++;
+            $(kind + "-results").replaceChildren();
+            status(kind + "-status", "");
+        };
+    }
+
+    function setlistLink(value) {
+        try {
+            const url = new URL(value);
+            if (url.origin === "https://www.setlist.fm" && url.pathname.startsWith("/setlist/")) return url.href;
+        } catch {}
+        return "https://www.setlist.fm/";
+    }
+
+    function renderSetlists(setlists) {
+        for (const setlist of setlists) {
+            const card = el("details");
+            const artist = setlist.artist?.name || "Unknown artist";
+            const heading = [artist, setlist.eventDate, setlist.venue?.name, setlist.venue?.city?.name].filter(Boolean).join(" · ");
+            const source = el("a", "Source: concert setlist on setlist.fm");
+            source.href = setlistLink(setlist.url);
+            source.target = "_blank";
+            source.rel = "noopener noreferrer";
+            card.append(el("summary", heading), source);
+            const sets = setlist.sets?.set ?? setlist.set;
+            for (const set of Array.isArray(sets) ? sets : []) {
+                if (set.name) card.append(el("strong", set.name));
+                else if (set.encore) card.append(el("strong", "Encore " + set.encore));
+                const songs = (Array.isArray(set.song) ? set.song : []).filter(song => song?.name);
+                const list = el("ol");
+                for (const song of songs) list.append(el("li", song.name));
+                if (songs.length) card.append(list);
+            }
+            $("setlist-results").append(card);
+        }
+    }
+
+    const setlistStorageAvailable = typeof GM_getValue === "function" &&
+        typeof GM_setValue === "function" && typeof GM_deleteValue === "function";
+
+    function configureSetlistKey() {
+        if (!setlistStorageAvailable) return;
+        const action = GM_getValue(SETLIST_KEY, "") ? "change or remove" : "save";
+        const answer = prompt("Enter your setlist.fm API key to " + action + " it. An empty value removes the saved key.", "");
+        if (answer === null) return;
+        const key = answer.trim();
+        if (key && (/\s/.test(key) || key.length > 200)) {
+            status("setlist-key-status", "Enter a valid API key without spaces.");
+            return;
+        }
+        try {
+            if (key) GM_setValue(SETLIST_KEY, key);
+            else GM_deleteValue(SETLIST_KEY);
+        } catch {
+            status("setlist-key-status", "The userscript manager could not update the API key.");
+            return;
+        }
+        setlistRevision++;
+        $("setlist-results").replaceChildren();
+        status("setlist-status", "");
+        status("setlist-key-status", key ? "API key saved in Tampermonkey." : "API key removed.");
+    }
+
+    $("setlist-key").onclick = configureSetlistKey;
+    $("setlist-key").disabled = !setlistStorageAvailable;
+    status("setlist-key-status", setlistStorageAvailable
+        ? (GM_getValue(SETLIST_KEY, "") ? "API key already saved." : "No API key saved.")
+        : "API key storage is unavailable. Install the current userscript in Tampermonkey and reload NovelAI.");
+    if (setlistStorageAvailable && typeof GM_registerMenuCommand === "function") {
+        GM_registerMenuCommand("Set setlist.fm API key", configureSetlistKey);
+    }
+
+    $("setlist-search").onclick = async () => {
+        const artistName = $("setlist-artist").value.trim();
+        const year = $("setlist-year").value.trim();
+        if (!artistName) return status("setlist-status", "Enter an artist name.");
+        if (year && !/^\d{4}$/.test(year)) return status("setlist-status", "Enter a four-digit year.");
+        const key = setlistStorageAvailable ? GM_getValue(SETLIST_KEY, "") : "";
+        if (!key) return status("setlist-status", "Use the Set setlist.fm API key button above first.");
+        const revision = ++setlistRevision;
+        const activeStory = storyId();
+        const query = new URLSearchParams({ artistName });
+        if (year) query.set("year", year);
+        $("setlist-results").replaceChildren();
+        status("setlist-status", "Searching setlist.fm…");
+        try {
+            const result = await request("https://api.setlist.fm/rest/1.0/search/setlists?" + query, { "x-api-key": key });
+            if (revision !== setlistRevision || activeStory !== storyId()) return;
+            const matches = Array.isArray(result.setlist) ? result.setlist.filter(Boolean).slice(0, 8) : [];
+            renderSetlists(matches);
+            status("setlist-status", matches.length ? "Open a concert to see its songs." : "No matching concerts found.");
+        } catch (error) {
+            if (revision !== setlistRevision || activeStory !== storyId()) return;
+            const message = error.message === "HTTP 404" ? "No matching concerts found."
+                : /HTTP (401|403)/.test(error.message) ? "setlist.fm did not accept the key. Check your Tampermonkey setting."
+                    : "setlist.fm search failed. Try again later.";
+            status("setlist-status", message);
+        }
+    };
+    for (const field of ["setlist-artist", "setlist-year"]) {
+        $(field).oninput = () => {
+            setlistRevision++;
+            $("setlist-results").replaceChildren();
+            status("setlist-status", "");
+        };
+    }
 
     function renderResults(tracks) {
 
@@ -2749,6 +3169,7 @@
             const mode = $("mode").value;
             const outgoingTitle = mode === "dj" ? $("outgoing-title").value.trim() : "";
             const outgoingArtist = mode === "dj" ? $("outgoing-artist").value.trim() : "";
+            const festival = readFestival(mode);
 
             const participants = readPeople().filter(
                 person => person.name
@@ -2771,6 +3192,9 @@
             if (outgoingArtist && !outgoingTitle) {
                 throw new Error("Enter the outgoing track title or clear its artist.");
             }
+            if (festival && !festival.name) {
+                throw new Error("Choose a festival edition or enter a festival name.");
+            }
 
             const sceneChanged = () =>
                 currentStory !== storyId() ||
@@ -2778,6 +3202,7 @@
                 artistName !== $("artist").value.trim() ||
                 originalAction !== $("action").value.trim() ||
                 mode !== $("mode").value ||
+                JSON.stringify(festival) !== JSON.stringify(readFestival(mode)) ||
                 (mode === "dj" && (
                     outgoingTitle !== $("outgoing-title").value.trim() ||
                     outgoingArtist !== $("outgoing-artist").value.trim()
@@ -2844,7 +3269,7 @@
 
             const payload = {
 
-                schemaVersion:7,
+                schemaVersion:8,
 
                 id:crypto.randomUUID(),
 
@@ -2856,11 +3281,14 @@
 
                 performance:modes[mode],
                 ...(outgoingTitle ? { outgoingTitle, outgoingArtist } : {}),
+                ...(festival ? { festival } : {}),
 
                 participants:participants.map(
                     person => ({
                         name:person.name.slice(0,500),
-                        role:person.role.slice(0,500)
+                        role:person.role.slice(0,500),
+                        ...(person.profiles ? { profiles: person.profiles } : {}),
+                        ...(person.artistId ? { artistId: person.artistId } : {})
                     })
                 ),
 
@@ -2964,6 +3392,10 @@
         clearTimeout(searchTimer);
 
         searchRevision++;
+        festivalRevision++;
+        artistRevision++;
+        setlistRevision++;
+        festivalRecord = null;
 
         for (const id of [
             "query",
@@ -2973,6 +3405,11 @@
             "profile",
             "outgoing-title",
             "outgoing-artist",
+            "artist-query",
+            "festival-query",
+            "setlist-artist",
+            "setlist-year",
+            ...festivalFields.map(key => "festival-" + key),
             "action"
         ]) {
 
@@ -2985,6 +3422,14 @@
 
         $("performers").replaceChildren();
         $("listeners").replaceChildren();
+        $("festival-enabled").checked = false;
+        $("festival-details").open = false;
+        for (const kind of ["festival", "artist"]) {
+            $(kind + "-results").replaceChildren();
+            status(kind + "-status", "");
+        }
+        $("setlist-results").replaceChildren();
+        status("setlist-status", "");
 
         $("mode").value = "solo";
         updateModeHint();
