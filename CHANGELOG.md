@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.9.3-alpha
+
+- Keep an ongoing performance state across normal continuations. Track evidenced musical sections and covered lyric-reference lines, omit earlier lines from subsequent hints, preserve performer profiles, and discourage repeated intros or opening quotes within one response. Do not invent a seconds-based playhead or advance a section simply because another turn occurred.
+- Update the same occurrence memory as the ongoing performance develops. Preserve progress on history navigation, skip cancelled or removed continuations, and target completed state writes at the captured generation node. Stop carried context on an established ending, explicit control, or a later large time transition. Verify these state transitions locally; no additional live model generation was used for the progression change.
+- Store durable, source-linked musical memories per performance occurrence. Repeated songs at different venues or times remain distinct, even when a client reuses its event ID.
+- Reconcile managed memories on undo, redo, retry, history jumps, reload and before the next normal continuation. Preserve original and replacement retry branches under one occurrence.
+- Deactivate memories whose narrative, music reference or recorded location header was removed or changed. Later prose appended after a performance leaves the original source valid.
+- Add **Sync musical memories** and **Adopt earlier Resonance memories**. Legacy adoption preserves entry IDs, requires recognizable previous Resonance output and leaves missing or ambiguous source matches inactive. Authored entries are preserved.
+- Include available Grounded story-clock data without inventing unknown dates. Prevent Retry of an ordinary later continuation from restoring an older music event.
+- Retain guest performers and existing per-instrument skill, festival and API settings. Local checks cover persistence, repeated songs, source deletion, branch restoration, legacy migration and existing music behavior. No live model generations were used for this update.
+- In a separate NovelAI test story, adopt two legacy memories of the same test song, keep the missing performance inactive, restore it when source text is added, then verify automatic deactivation on Undo and reactivation on Redo. No model generation was used.
+
+## 0.9.2-alpha
+
+- Add **+ Add guest performer** under Participants / performers. Describe a street musician, unknown DJ or local band, and assign a role and musical profile directly.
+- Mark guests as incidental performers in the Native Bridge context. Keep their scene description distinct from MusicBrainz identities and established character relationships.
+- Keep guest skill and playing-style settings within the current panel session, independently of saved character profiles.
+
 ## 0.9.1-alpha
 
 - Add a **Set setlist.fm API key** button inside **Past concert setlists**, so it is accessible directly from the NovelAI editor. The button opens a prompt and shows whether a key is saved. This update requires only the browser companion.
