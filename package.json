@@ -1,6 +1,6 @@
 {
   "name": "resonance-for-novelai",
-  "version": "0.9.3-alpha",
+  "version": "0.9.1-alpha",
   "private": true,
   "type": "module",
   "description": "Music, characters and musical memories for NovelAI.",

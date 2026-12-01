@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { test } from 'node:test';
-import { randomUUID } from 'node:crypto';
 
 const sourcePath = new URL('../Resonance-Native-Bridge.naiscript', import.meta.url);
 const source = readFileSync(sourcePath, 'utf8');
@@ -15,16 +14,11 @@ async function runtime(options = {}) {
     const storage = new Map();
     const story = options.story ?? new Map();
     const history = options.history ?? new Map();
-    const entries = options.entries ?? new Map();
-    const categories = options.categories ?? new Map();
-    const documentRows = options.documentRows ?? [];
-    let responseSection;
-    let sectionSequence = Math.max(0, ...documentRows.map(row => row.sectionId));
+    const entries = new Map();
+    const categories = new Map();
     const notices = [];
     const permissionRequests = [];
     let permission = options.permission ?? true;
-    let panel;
-    const historyWrites = [];
     let sequence = 0;
     const requirePermission = () => {
         if (!permission) throw new Error('Missing permission: lorebookEdit');
@@ -32,8 +26,7 @@ async function runtime(options = {}) {
     const api = {
         v1: {
             log() {},
-            uuid: () => randomUUID(),
-            document: { scan: async () => structuredClone(documentRows), history: { currentNodeId: async () => options.nodeId ?? 100 } },
+            uuid: () => `fixture-${++sequence}`,
             random: { int: () => 87251 },
             storyStorage: {
                 get: async key => story.get(key),
@@ -41,7 +34,7 @@ async function runtime(options = {}) {
             },
             historyStorage: {
                 get: async key => history.get(key),
-                set: async (key, value, nodeId) => { historyWrites.push({ key, nodeId }); history.set(key, value); }
+                set: async (key, value) => history.set(key, value)
             },
             tempStorage: {
                 set: async (key, value) => storage.set(key, value),
@@ -61,14 +54,13 @@ async function runtime(options = {}) {
             },
             hooks: { register: (name, handler) => hooks.set(name, handler) },
             ui: {
-                register: async ([value]) => { panel = value; },
+                register: async () => {},
                 toast: async (message, settings) => {
                     if (options.toastFails) throw new Error('Toast unavailable');
                     notices.push({ message, settings });
                 }
             },
             lorebook: {
-                entries: async () => [...entries.values()],
                 categories: async () => [...categories.values()],
                 createCategory: async category => {
                     requirePermission();
@@ -99,38 +91,13 @@ async function runtime(options = {}) {
         };
         const result = await hooks.get('onTextAdventureInput')({ rawInputText: `/res ${JSON.stringify(event)}`, continuityId: 'input' });
         if (!result.stopGeneration) {
-            documentRows.push({ sectionId: ++sectionSequence, section: { text: result.inputText } });
-            responseSection = undefined;
             await hooks.get('onBeforeContextBuild')({ continuityId: 'generation', dryRun: false });
         }
         return result;
     };
-    const respond = (text, final, continuityId = 'generation') => {
-        if (continuityId === 'generation') {
-            if (!documentRows.some(row => row.sectionId === responseSection)) {
-                responseSection = ++sectionSequence;
-                documentRows.push({ sectionId: responseSection, section: { text: '' } });
-            }
-            documentRows.find(row => row.sectionId === responseSection).section.text += Array.isArray(text) ? text.join('') : text;
-        }
-        return hooks.get('onResponse')({ continuityId, text, final, model: 'glm-4-6' });
-    };
+    const respond = (text, final, continuityId = 'generation') => hooks.get('onResponse')({ continuityId, text, final, model: 'glm-4-6' });
     const finish = (continuityId = 'generation') => hooks.get('onGenerationEnd')({ continuityId, model: 'glm-4-6' });
-    let continuationCount = 0;
-    const normalStart = async () => {
-        const id = `normal-${++continuationCount}`;
-        await hooks.get('onGenerationRequested')({ continuityId: id });
-        const context = await hooks.get('onBeforeContextBuild')({ continuityId: id, dryRun: false });
-        return { id, context };
-    };
-    const normalFinish = async (run, text, final = true) => {
-        documentRows.push({ sectionId: ++sectionSequence, section: { text } });
-        await hooks.get('onResponse')({ continuityId: run.id, text: [text], final });
-        await finish(run.id);
-    };
-    return { begin, respond, finish, hooks, storage, story, history, entries, categories, notices, permissionRequests, documentRows,
-        normalStart, normalFinish, historyWrites,
-        adopt: () => panel.content.find(part => part.text === 'Adopt earlier Resonance memories').callback() };
+    return { begin, respond, finish, hooks, storage, story, history, entries, categories, notices, permissionRequests };
 }
 
 test('the DO input retains the music reference and single-line formatting', async () => {
@@ -206,237 +173,6 @@ test('festival credits remain distinct from story bookings, and festival setting
     app.respond(['A fictional festival performance.'], true);
     await app.finish();
     assert.match([...app.entries.values()][0].text,/Festival setting: Reference Festival · Side Stage · Harbor Park/);
-});
-
-test('incidental performers carry their roles and profiles without a Lorebook identity', async () => {
-    const app = await runtime();
-    const result = await app.begin(false, 'guest-show', {
-        mode: 'concert',
-        action: 'You listen to the musicians beside the station.',
-        participants: [
-            { name: 'A street violinist', role: 'Violin', guest: true,
-                artistId: 'c3da9a4d-a22f-4a4b-9bfd-da7f5519d955',
-                profiles: [{ instrument: 'Violin', skill: 'advanced', fame: 'unknown', style: 'expressive bowing' }] },
-            { name: 'A local band', role: '', guest: true },
-            { name: 'Mira', role: 'Piano' }
-        ]
-    });
-    assert.equal(result.stopGeneration, false);
-    const { temporaryLorebookEntries: [entry] } = await app.hooks.get('onBeforeContextBuild')({ continuityId: 'generation' });
-    assert.match(entry.content, /A street violinist: Violin \(guest performer for this scene/);
-    assert.match(entry.content, /Violin: skill: advanced.*expressive bowing/);
-    assert.match(entry.content, /A local band: Performer \(guest performer for this scene/);
-    assert.match(entry.content, /Mira: Piano/);
-    assert.doesNotMatch(entry.content, /MusicBrainz artist identity/);
-    assert.equal(app.entries.size, 0);
-    assert.match(entry.content, /without assuming a Lorebook identity or prior relationship/);
-});
-
-test('repeated song performances remain separate across venues, reload, undo and redo', async () => {
-    const app = await runtime();
-    app.documentRows.push({ sectionId: 900, section: { text: '[Location: Small Cafe | Day 1 | Evening]' } });
-    await app.begin(true, 'reused-client-id');
-    app.respond(['Mira sings at the small cafe.'], true);
-    await app.finish();
-    app.documentRows.push({ sectionId: 901, section: { text: '[Location: Festival Stage | Day 8 | Night]' } });
-    await app.begin(true, 'reused-client-id');
-    app.respond(['Mira sings the song again on the festival stage.'], true);
-    await app.finish();
-    assert.equal(app.entries.size, 2);
-    const entries = [...app.entries.values()];
-    assert.notEqual(entries[0].id, entries[1].id);
-    assert.match(entries[0].text, /Small Cafe/);
-    assert.match(entries[1].text, /Festival Stage/);
-    const accepted = structuredClone(app.documentRows);
-    app.documentRows.pop();
-    app.entries.set('manual-entry', { id: 'manual-entry', text: 'An authored memory.', enabled: true });
-    const reloaded = await runtime(app);
-    await reloaded.hooks.get('onScriptsLoaded')();
-    assert.equal(reloaded.entries.get(entries[0].id).enabled, true);
-    assert.equal(reloaded.entries.get(entries[1].id).enabled, false);
-    assert.equal(reloaded.entries.get('manual-entry').enabled, true);
-    reloaded.documentRows.splice(0, reloaded.documentRows.length, ...accepted);
-    await reloaded.hooks.get('onHistoryNavigated')({ cause: 'redo' });
-    assert.equal(reloaded.entries.get(entries[1].id).enabled, true);
-    reloaded.documentRows.at(-1).section.text = 'The performance was deleted and replaced by an unrelated conversation.';
-    await reloaded.hooks.get('onGenerationRequested')({ continuityId: 'next-turn' });
-    assert.equal(reloaded.entries.get(entries[1].id).enabled, false);
-    assert.equal(reloaded.entries.get(entries[0].id).enabled, true);
-});
-
-test('retry after reload restores music and keeps both branch versions of one occurrence', async () => {
-    const first = await runtime();
-    await first.begin();
-    first.respond(['The original accepted performance.'], true);
-    await first.finish();
-    const original = structuredClone(first.documentRows);
-    const originalEntry = [...first.entries.values()][0];
-    const reloaded = await runtime(first);
-    reloaded.documentRows.pop();
-    await reloaded.hooks.get('onHistoryNavigated')({ cause: 'retry', previousNodeId: 42 });
-    assert.equal(reloaded.entries.get(originalEntry.id).enabled, false);
-    assert.ok(reloaded.storage.get('res.active'));
-    await reloaded.hooks.get('onBeforeContextBuild')({ continuityId: 'generation', dryRun: false });
-    reloaded.respond(['The replacement accepted performance.'], true);
-    await reloaded.finish();
-    assert.equal(reloaded.entries.size, 1);
-    assert.match(reloaded.entries.get(originalEntry.id).text, /replacement accepted/);
-    reloaded.documentRows.splice(0, reloaded.documentRows.length, ...original);
-    await reloaded.hooks.get('onHistoryNavigated')({ cause: 'jump' });
-    assert.equal(reloaded.entries.get(originalEntry.id).enabled, true);
-    assert.match(reloaded.entries.get(originalEntry.id).text, /original accepted/);
-    assert.doesNotMatch(reloaded.entries.get(originalEntry.id).text, /replacement accepted/);
-});
-
-test('appending later prose preserves a saved occurrence, while source deletion disables it', async () => {
-    const app = await runtime();
-    await app.begin();
-    app.respond(['A complete performance.'], true);
-    await app.finish();
-    const entryId = [...app.entries.keys()][0];
-    app.documentRows.at(-1).section.text += ' The next scene begins.';
-    await app.hooks.get('onHistoryNavigated')({ cause: 'jump' });
-    assert.equal(app.entries.get(entryId).enabled, true);
-    app.documentRows.at(-1).section.text = 'The next scene begins.';
-    await app.hooks.get('onHistoryNavigated')({ cause: 'undo' });
-    assert.equal(app.entries.get(entryId).enabled, false);
-});
-
-test('a performance can retain the Grounded story clock without inventing a real-world date', async () => {
-    const history = new Map([['grounded.clock.v1', { base: { date: '', minute: null, elapsed: 0, calendarMonths: 12 }, records: [] }]]);
-    const app = await runtime({ history });
-    await app.begin();
-    app.respond(['Mira plays again after a year in the city.'], true);
-    await app.finish();
-    const entry = [...app.entries.values()][0];
-    assert.match(entry.text, /Grounded clock at recording:.*12 additional calendar months/);
-    assert.match(entry.text, /exact days unspecified/);
-});
-
-test('retrying a later ordinary continuation does not restore an older music event', async () => {
-    const app = await runtime();
-    await app.begin();
-    app.respond(['A complete performance.'], true);
-    await app.finish();
-    await app.hooks.get('onGenerationRequested')({ continuityId: 'ordinary-turn' });
-    await app.hooks.get('onResponse')({ continuityId: 'ordinary-turn', text: ['A later conversation.'], final: true });
-    await app.finish('ordinary-turn');
-    const reloaded = await runtime(app);
-    await reloaded.hooks.get('onHistoryNavigated')({ cause: 'retry', previousNodeId: 99 });
-    assert.equal(reloaded.storage.has('res.active'), false);
-});
-
-test('legacy adoption preserves entry IDs, disables missing sources, and ignores authored entries', async () => {
-    const app = await runtime();
-    app.categories.set('legacy-category', { id: 'legacy-category', name: 'Musical Memories' });
-    const legacy = narrative => '[Previous musical scene]\nType: memory\nMusic: Artist — Song\n\nRecorded narrative:\n' + narrative +
-        '\n\nOnly events established by the accepted narrative occurred.\nOnly actual witnesses remember the event firsthand.\nIntended participants are not necessarily actual participants.\nReview after story edits or retries.\n\n[/Previous musical scene]';
-    app.entries.set('legacy-present', { id: 'legacy-present', category: 'legacy-category', displayName: 'Song — Musical scene', keys: ['Song'], enabled: true, text: legacy('The cafe performance happened.') });
-    app.entries.set('legacy-removed', { id: 'legacy-removed', category: 'legacy-category', displayName: 'Song — Musical scene', keys: ['Song'], enabled: true, text: legacy('The festival performance happened.') });
-    app.entries.set('manual', { id: 'manual', category: 'legacy-category', enabled: true, text: 'An authored memory.' });
-    app.documentRows.push({ sectionId: 1, section: { text: 'The cafe performance happened.' } });
-    await app.adopt();
-    assert.equal(app.entries.size, 3);
-    assert.equal(app.entries.get('legacy-present').enabled, true);
-    assert.equal(app.entries.get('legacy-removed').enabled, false);
-    assert.equal(app.entries.get('manual').text, 'An authored memory.');
-    app.documentRows.push({ sectionId: 2, section: { text: 'The festival performance happened.' } });
-    await app.hooks.get('onHistoryNavigated')({ cause: 'redo' });
-    assert.equal(app.entries.get('legacy-removed').enabled, true);
-    await app.adopt();
-    assert.equal(app.story.get('res.memories.index.v2').length, 2);
-});
-
-test('ongoing music advances from accepted lyrics, keeps one memory, and restores progress on history navigation', async () => {
-    const app = await runtime();
-    const firstLine = 'Silver paper lanterns cross the water';
-    const secondLine = 'Amber shadows gather near the doorway';
-    const thirdLine = 'Morning footsteps drift beyond the garden';
-    await app.begin(true, 'ongoing-song', { lyrics: [firstLine, secondLine, thirdLine].join('\n') });
-    app.respond([`Mira sings, "${firstLine}." The verse begins.`], true);
-    await app.finish();
-    const firstHistory = structuredClone(app.history);
-    assert.equal(app.history.get('res.performance.v1').lyricCursor, 1);
-    const second = await app.normalStart();
-    const context = second.context.temporaryLorebookEntries[0].content;
-    assert.match(context, /RESONANCE_MUSIC_CONTINUITY/);
-    assert.match(context, /same performance occurrence, not a fresh start/);
-    assert.doesNotMatch(context, new RegExp(firstLine));
-    assert.match(context, new RegExp(secondLine));
-    await app.normalFinish(second, `Mira moves into the chorus and sings, "${secondLine}."`);
-    assert.equal(app.entries.size, 1, 'A continuation updates the same performance memory');
-    assert.equal(app.history.get('res.performance.v1').lyricCursor, 2);
-    assert.equal(app.history.get('res.performance.v1').phase, 'chorus');
-    const secondHistory = structuredClone(app.history);
-    const secondDocument = structuredClone(app.documentRows);
-    app.documentRows.pop();
-    app.history.clear(); for (const [key, value] of firstHistory) app.history.set(key, value);
-    await app.hooks.get('onHistoryNavigated')({ cause: 'undo' });
-    assert.doesNotMatch([...app.entries.values()][0].text, /moves into the chorus/);
-    const restored = await app.normalStart();
-    assert.match(restored.context.temporaryLorebookEntries[0].content, /Previously covered lyric-reference lines: 1/);
-    app.history.clear(); for (const [key, value] of secondHistory) app.history.set(key, value);
-    app.documentRows.splice(0, app.documentRows.length, ...secondDocument);
-    await app.hooks.get('onHistoryNavigated')({ cause: 'redo' });
-    const third = await app.normalStart();
-    const thirdContext = third.context.temporaryLorebookEntries[0].content;
-    assert.match(thirdContext, /Previously covered lyric-reference lines: 2/);
-    assert.match(thirdContext, new RegExp(thirdLine));
-    assert.doesNotMatch(thirdContext, new RegExp(firstLine + '|' + secondLine));
-    await app.normalFinish(third, 'The song ends.');
-    assert.equal(app.history.get('res.performance.v1'), null);
-    assert.match([...app.entries.values()][0].text, /Narrative music progress: finished/);
-    const afterEnd = await app.normalStart();
-    assert.equal(afterEnd.context, undefined);
-});
-
-test('a cancelled continuation does not advance music progress or rewrite the saved memory', async () => {
-    const app = await runtime();
-    await app.begin();
-    app.respond(['The verse begins. Mira plays.'], true);
-    await app.finish();
-    const progress = structuredClone(app.history.get('res.performance.v1'));
-    const entry = structuredClone([...app.entries.values()][0]);
-    const next = await app.normalStart();
-    await app.normalFinish(next, 'The chorus begins.', false);
-    assert.deepEqual(app.history.get('res.performance.v1'), progress);
-    assert.deepEqual([...app.entries.values()][0], entry);
-});
-
-test('a later explicit year jump does not carry an old performance into the new scene', async () => {
-    for (const jump of ['One year later, Mira returns to the hall.', 'After a year, Mira returns.', '[Time skip: 1 year]', 'The next morning, Mira returns.']) {
-    const app = await runtime();
-    await app.begin(false);
-    app.respond(['The verse begins. Mira plays.'], true);
-    await app.finish();
-    app.documentRows.push({ sectionId: 1000, section: { text: jump } });
-    const next = await app.normalStart();
-    assert.equal(next.context, undefined);
-    }
-});
-
-test('completed memory and progress writes target the captured generation node', async () => {
-    const app = await runtime({ nodeId: 321 });
-    await app.begin();
-    app.respond(['The verse begins. Mira plays.'], true);
-    await app.finish();
-    const writes = app.historyWrites.filter(row => ['res.performance.v1', 'res.memories.last.v2'].includes(row.key));
-    assert.ok(writes.length >= 2);
-    assert.ok(writes.every(row => row.nodeId === 321));
-});
-
-test('a continuation removed before its end callback does not append ghost narrative to a memory', async () => {
-    const app = await runtime();
-    await app.begin();
-    app.respond(['The verse begins. Mira plays.'], true);
-    await app.finish();
-    const entry = structuredClone([...app.entries.values()][0]);
-    const progress = structuredClone(app.history.get('res.performance.v1'));
-    const next = await app.normalStart();
-    await app.hooks.get('onResponse')({ continuityId: next.id, text: ['A discarded chorus begins.'], final: true });
-    await app.finish(next.id);
-    assert.deepEqual([...app.entries.values()][0], entry);
-    assert.deepEqual(app.history.get('res.performance.v1'), progress);
 });
 
 test('inactive radio tolerates callbacks without a continuity ID', async () => {
@@ -536,7 +272,7 @@ await streamed.finish();
 assert.equal(streamed.entries.size, 1);
 const saved = [...streamed.entries.values()][0];
 assert.match(saved.text, /Recorded narrative:\nMira sings softly\./);
-assert.match(saved.displayName, /^Fixture composition — Location and story time unspecified · /);
+assert.equal(saved.displayName, 'Fixture composition — Musical scene');
 assert.equal(saved.enabled, true);
 assert.equal(streamed.categories.get(saved.category).name, 'Musical Memories');
 await streamed.finish();
@@ -614,7 +350,6 @@ const retried = await runtime();
 await retried.begin();
 retried.respond(['First scene.'], true);
 await retried.finish();
-retried.documentRows.pop();
 await retried.hooks.get('onHistoryNavigated')({ cause: 'retry' });
 assert.equal([...retried.entries.values()][0].enabled, false);
 await retried.hooks.get('onBeforeContextBuild')({ continuityId: 'generation', dryRun: false });

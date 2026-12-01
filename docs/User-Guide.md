@@ -1,6 +1,6 @@
 # Resonance — Setup & User Guide
 
-Native Bridge 0.9.3-alpha · Tampermonkey 0.9.3-alpha · Adam Sas
+Native Bridge 0.9.0-alpha · Tampermonkey 0.9.1-alpha · Adam Sas
 
 Add songs, performances, inner music and cinematic soundtracks to NovelAI stories. Requires the companion Tampermonkey script.
 
@@ -81,12 +81,6 @@ Click **Refresh** to load detected Lorebook characters. Generation must be idle 
 
 A role such as **Vocals & acoustic guitar** opens a profile for each part. Mira can be a professional guitarist with a local reputation and a beginner vocalist in the same scene. The browser remembers settings per story, character and role. The Bridge uses the settings as generation guidance.
 
-### Add unfamiliar or unnamed performers
-
-Under **Participants / performers**, choose **+ Add guest performer**. Replace the description with something like “a street violinist,” “an unknown DJ” or “a local jazz band.” Select their instrument or musical role and open **Performance profile** to set their ability, reputation and style.
-
-You can mix guests and established characters in the same scene. Give multiple guests distinct descriptions so each role remains clear. Guest descriptions and profiles apply to the current panel session. Choose a song and write your action, for example “I stop beside the fountain and listen to the street violinist,” then use **Insert → Send**.
-
 ![Performance profile for a professional acoustic guitarist who is locally known](images/Resonance-guide-profile.jpg)
 
 ### Use a real or fictional festival
@@ -129,7 +123,7 @@ With lyrics supplied, the Native Bridge asks for one brief, exact lyric fragment
 
 ## 07. Use Resonance on a phone
 
-Use **Native Bridge 0.9.3-alpha** with **Tampermonkey userscript 0.9.3-alpha**. Transfer the supplied files to your phone for setup. Import the Native Bridge file in NovelAI and install the userscript in Tampermonkey.
+Use **Native Bridge 0.9.0-alpha** with **Tampermonkey userscript 0.9.1-alpha**. Transfer the supplied files to your phone for setup. Import the Native Bridge file in NovelAI and install the userscript in Tampermonkey.
 
 **The two parts are installed separately.** The Native Bridge is saved inside NovelAI, at account or story level. Tampermonkey and its Resonance userscript must also be installed in the browser you use on the phone; installing them on your computer does not install them on the phone.
 
@@ -152,7 +146,7 @@ This setup has not yet been validated with Resonance on a physical iPhone.
 
 ### Finish setup in NovelAI
 
-1. Open your story and confirm that **Native Bridge 0.9.3-alpha** is enabled. Use the **User Scripts** window in the goose menu or the Advanced tab. If it is missing, import the supplied `Resonance-Native-Bridge.naiscript` file there. If you saved it as a story script on your computer, open that same story.
+1. Open your story and confirm that **Native Bridge 0.9.0-alpha** is enabled. Use the **User Scripts** window in the goose menu or the Advanced tab. If it is missing, import the supplied `Resonance-Native-Bridge.naiscript` file there. If you saved it as a story script on your computer, open that same story.
 2. Allow **Lorebook editing** when Resonance requests it for musical memory saving.
 3. Select **Text Adventure → DO mode** and reload the whole page. Look for the labeled **Resonance** button in the bottom editor toolbar. On narrow screens it becomes a waveform icon immediately after SAY, in the same row. Wait for the bottom toolbar to finish loading; the button appears only there. Start in a normal browser tab.
 4. Choose a song, optionally add participants, and write your DO action. Tap **Insert**, then NovelAI’s **Send**. The workflow is the same as on a computer.
@@ -167,7 +161,7 @@ The phone panel fits the visible screen area and provides larger touch controls.
 
 *Version 0.7.19-alpha in a local reconstruction of the mobile toolbar inspected on live NovelAI. The launcher collapses to its waveform icon beside SAY without creating a separate Resonance row. The maintainer subsequently confirmed operation in Firefox for Android with Tampermonkey.*
 
-If the icon is still missing, open Tampermonkey’s menu on the NovelAI page and choose **Open Resonance 0.9.3-alpha**. It opens the panel after successful initialization or shows the captured startup error. Report the exact message. If this menu item is missing too, check whether the current userscript is executing in that tab. [Tampermonkey menu command reference](https://www.tampermonkey.net/documentation.php?q=GM_registerMenuCommand).
+If the icon is still missing, open Tampermonkey’s menu on the NovelAI page and choose **Open Resonance 0.9.1-alpha**. It opens the panel after successful initialization or shows the captured startup error. Report the exact message. If this menu item is missing too, check whether the current userscript is executing in that tab. [Tampermonkey menu command reference](https://www.tampermonkey.net/documentation.php?q=GM_registerMenuCommand).
 
 ### What about mobile Chrome?
 
@@ -186,7 +180,7 @@ For Android, use the confirmed Firefox + Tampermonkey setup above. The Safari in
 
 Resonance supplies musical text context for the next generation. Audio playback is not included. Search and lyric availability depend on MusicBrainz and LRCLIB.
 
-**Visible RES_SYNC_BEGIN data or a missing phone button:** update the phone’s Tampermonkey script to 0.9.3-alpha, save it, keep one copy enabled, and reload the entire NovelAI page. The companion supports input and textarea action fields, waits for the editor toolbar and hides valid internal sync packets even while the action field is unavailable.
+**Visible RES_SYNC_BEGIN data or a missing phone button:** update the phone’s Tampermonkey script to 0.9.1-alpha, save it, keep one copy enabled, and reload the entire NovelAI page. The companion supports input and textarea action fields, waits for the editor toolbar and hides valid internal sync packets even while the action field is unavailable.
 
 <small>Resonance screenshots show the real userscript interface rendered locally with fictional sample data. Desktop panel examples show the earlier 0.7.6-alpha interface; the phone panel preview shows 0.7.12-alpha, and the toolbar previews show 0.7.19-alpha. These images are illustrations. Android Firefox + Tampermonkey operation was confirmed separately by the maintainer on 27 November 2026. The live toolbar structure was inspected that day; independent live generation testing has not been performed. Tampermonkey setup instructions link to its official documentation. Setup references checked on 26 November 2026.</small>
 
@@ -197,18 +191,3 @@ Optional support: https://buymeacoffee.com/calagar
 The larger Buy Me a Coffee button is below Insert, aligned to the right. It opens the author’s support page in a separate tab.
 
 ![Support button below Insert](images/Resonance-support-button-preview.png)
-
-## Musical memory synchronization
-
-**Ongoing music continuity:** the updated Native Bridge carries a submitted performance into later normal continuations. It remembers evidenced sections and already covered lyric-reference lines, uses later reference lines instead of resending the opening, and updates the same saved performance. This is narrative continuity, not an audio player or a timed playhead. Undo/redo/retry restore the corresponding state. Use **End music continuity** or "/res-stop" to end the guidance. Previously written scenes without a saved progression state cannot establish an exact position automatically. The model still writes the prose, so the state and instructions reduce repetition without guaranteeing every generated sentence.
-
-Enable **Save musical memory to Lorebook** when inserting a performance. Each submitted performance gets a separate occurrence, even if the song or client event ID repeats. The entry records the scene header, participants and accepted narrative. When Grounded is available, its current story-clock snapshot is also recorded. Unspecified dates or venues stay unspecified.
-
-New memories are linked to accepted source text and their music reference. Undo, redo, retry, history jumps and script reload reconcile those sources. A discarded or modified source makes only that occurrence inactive; redo can restore it. Retry reuses the occurrence while retaining its branch versions. A later performance of the same song gets its own entry.
-
-After manually editing or deleting story text, use **Resonance → Sync musical memories**, or start the next normal continuation. Synchronization does not run on every keystroke. Source edits deactivate a stale memory instead of silently turning unrelated replacement prose into a new performance.
-
-For entries saved by earlier Resonance versions, use **Adopt earlier Resonance memories** once. Recognizable legacy entries in **Musical Memories** keep their IDs and are matched to narrative text. Missing or ambiguous source text leaves them inactive. Other authored entries are unchanged. Legacy adoption can restore source-linked memories on redo; it cannot reconstruct all original retry settings from old text.
-
-New source records and occurrence IDs persist with the story. Managed entries are deactivated rather than permanently deleted, preserving history recovery. This feature adds no model calls. Lorebook editing permission is required for synchronization.
-
