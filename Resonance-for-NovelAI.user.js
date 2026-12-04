@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name         Resonance for NovelAI
 // @namespace    novelai.resonance
-// @version      0.9.1-alpha
+// @version      0.9.3-alpha
 // @description  Music. Characters. Memories.
 // @author       Adam Sas
 // @copyright    2026 Adam Sas
@@ -209,7 +209,7 @@
 
     "use strict";
 
-    const VERSION = "0.9.1-alpha";
+    const VERSION = "0.9.3-alpha";
     const MAX_PARTICIPANTS = 20;
 
     const SEND = 'button[aria-label="Send"]';
@@ -1135,6 +1135,7 @@
         }
 
         #res-add-performer,
+        #res-add-guest,
         #res-add-listener,
         #res-insert {
             width:100%;
@@ -1370,6 +1371,9 @@
         <button id="res-add-performer"
             class="res-secondary">
             + Add participant
+        </button>
+        <button id="res-add-guest" class="res-secondary">
+            + Add guest performer
         </button>
         <details>
             <summary>Find a real artist</summary>
@@ -2000,12 +2004,14 @@
         return select;
     }
 
-    function renderPerformerProfiles(container, name, role) {
+    function renderPerformerProfiles(container, name, role, remember = true) {
         const instruments = name.trim() ? performanceRoles(role) : [];
+        const existing = [...container.querySelectorAll(".res-performance-profile")].map(readProfileFields);
         container.hidden = !instruments.length;
         container.querySelector(".res-performance-fields").replaceChildren(...instruments.map(instrument => {
             const key = performerProfileKey(storyId(), name, instrument);
-            const saved = loadPerformerProfile(key);
+            const saved = remember ? loadPerformerProfile(key)
+                : existing.find(profile => profile.instrument === instrument) || { skill: "", fame: "", style: "" };
             const fields = el("div", undefined, "res-performance-profile");
             fields.dataset.instrument = instrument;
             const skill = profileControl(skillLevels, "res-skill", instrument + " skill", saved.skill);
@@ -2018,6 +2024,7 @@
             fields.append(el("strong", instrument), el("label", "Skill"), skill,
                 el("label", "Reputation"), fame, el("label", "Playing style (optional)"), style);
             fields.onchange = () => {
+                if (!remember) return;
                 const { skill, fame, style } = readProfileFields(fields);
                 try {
                     if (skill || fame || style) localStorage.setItem(key, JSON.stringify({ skill, fame, style }));
@@ -2055,6 +2062,7 @@
                         ).value.trim()
                         : role || "",
                 ...(profiles.length ? { profiles } : {}),
+                ...(row.dataset.guest === "true" ? { guest: true } : {}),
                 ...(row.dataset.artistId ? { artistId: row.dataset.artistId } : {})
             };
         });
@@ -2071,13 +2079,15 @@
 
         $("add-listener").disabled =
             count >= MAX_PARTICIPANTS;
+        $("add-guest").disabled = count >= MAX_PARTICIPANTS;
     }
 
     function addPerson(
         group = "performer",
         initialName = "",
         initialRole = "",
-        artistId = ""
+        artistId = "",
+        guest = false
     ) {
 
         if (
@@ -2092,6 +2102,7 @@
         );
 
         row.dataset.group = group;
+        if (guest) row.dataset.guest = "true";
         if (artistId) row.dataset.artistId = artistId;
         let refreshProfile = () => {};
 
@@ -2105,7 +2116,7 @@
             "strong",
             group === "listener"
                 ? "Listener"
-                : "Participant"
+                : guest ? "Guest performer" : "Participant"
         );
 
         title.style.flex = "1";
@@ -2129,6 +2140,7 @@
 
         name.className = "res-name";
         name.placeholder = "Search or enter character...";
+        if (guest) name.placeholder = "e.g. a street violinist, an unknown DJ, a local band";
         name.autocomplete = "off";
         name.value = initialName;
 
@@ -2151,6 +2163,7 @@
 
         function renderPicker(all = false) {
 
+            if (guest) return;
             picker.replaceChildren();
 
             const query = all
@@ -2278,9 +2291,9 @@
 
         row.append(
             header,
-            el("label", "Character"),
+            el("label", guest ? "Description or stage name" : "Character"),
             name,
-            browse,
+            ...(guest ? [el("div", "An incidental performer for this scene. Choose an instrument or role below.", "res-caption")] : [browse]),
             picker
         );
 
@@ -2317,7 +2330,7 @@
             const performanceDetails = el("details");
             performanceDetails.append(el("summary", "Performance profile"), el("div", undefined, "res-performance-fields"));
             refreshProfile = () => renderPerformerProfiles(
-                performanceDetails, name.value, role.value === "Other" ? custom.value : role.value
+                performanceDetails, name.value, role.value === "Other" ? custom.value : role.value, !guest
             );
             role.onchange = () => {
 
@@ -2346,6 +2359,9 @@
 
     $("add-performer").onclick = () =>
         addPerson("performer");
+
+    $("add-guest").onclick = () =>
+        addPerson("performer", "An unknown performer", "", "", true);
 
     $("add-listener").onclick = () =>
         addPerson("listener");
@@ -3269,7 +3285,7 @@
 
             const payload = {
 
-                schemaVersion:8,
+                schemaVersion:9,
 
                 id:crypto.randomUUID(),
 
@@ -3288,6 +3304,7 @@
                         name:person.name.slice(0,500),
                         role:person.role.slice(0,500),
                         ...(person.profiles ? { profiles: person.profiles } : {}),
+                        ...(person.guest ? { guest: true } : {}),
                         ...(person.artistId ? { artistId: person.artistId } : {})
                     })
                 ),
@@ -3306,7 +3323,7 @@
 
                 saveMemory:$("memory").checked,
 
-                duration:"once"
+                duration:"narrative"
             };
 
             const command =
