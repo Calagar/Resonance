@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name         Resonance for NovelAI
 // @namespace    novelai.resonance
-// @version      0.9.3-alpha
+// @version      0.9.4-alpha
 // @description  Music. Characters. Memories.
 // @author       Adam Sas
 // @copyright    2026 Adam Sas
@@ -209,7 +209,7 @@
 
     "use strict";
 
-    const VERSION = "0.9.3-alpha";
+    const VERSION = "0.9.4-alpha";
     const MAX_PARTICIPANTS = 20;
 
     const SEND = 'button[aria-label="Send"]';
@@ -1496,7 +1496,7 @@
         $("mode").appendChild(option);
     }
 
-    function toSecondPerson(text) {
+    function toSecondPerson(text, protectedPhrases = []) {
         const input = String(text);
         const quotes = [];
         let masked = "";
@@ -1525,6 +1525,17 @@
             }
             masked += input[index++];
         }
+
+        // Song titles, artists and names keep their wording ("Stand By Me", "Sweet Child O' Mine").
+        const phrases = [...new Set(protectedPhrases.map(value => String(value || "").trim()).filter(value => value.length >= 2))]
+            .sort((a, b) => b.length - a.length);
+        for (const phrase of phrases) {
+            const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/['’]/g, "['’]").replace(/\s+/g, "\\s+");
+            masked = masked.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "giu"), match => {
+                quotes.push(match);
+                return `${token}${quotes.length - 1}\uE001`;
+            });
+        }
     
         const casing = (original, replacement) => original.length > 1 && original === original.toUpperCase()
             ? replacement.toUpperCase()
@@ -1539,6 +1550,10 @@
             .replace(new RegExp(`\\bI(\\s+(?:${modifiers}\\s+)*)was(n['’]t)?\\b`, "gi"), (match, spacing, negative) => `you${spacing}were${negative || ""}`)
             .replace(/\b(am)\s+I\b/gi, (match, verb) => `${casing(verb, "are")} you`)
             .replace(/\b(was)(n['’]t)?\s+I\b/gi, (match, verb, negative) => `${casing(verb, "were")}${negative || ""} you`)
+            // "the mine" is a place, and "i.e." is an abbreviation; neither is the speaker.
+            .replace(/\b(?:the|a|an|this|that|old|abandoned|coal|gold|silver|salt|diamond|copper|iron|land|sea)\s+mine\b/gi,
+                match => match.replace(/mine$/i, word => `${token}${quotes.push(word) - 1}\uE001`))
+            .replace(/\bi\.e\./gi, match => `${token}${quotes.push(match) - 1}\uE001`)
             .replace(/\b(I|me|my|mine|myself)\b/gi, match => {
                 const replacement = { i: "you", me: "you", my: "your", mine: "yours", myself: "yourself" }[match.toLowerCase()];
                 return match.toLowerCase() === "i" ? "you" : casing(match, replacement);
@@ -3181,7 +3196,11 @@
             const title = $("title").value.trim();
             const artistName = $("artist").value.trim();
             const originalAction = $("action").value.trim();
-            const action = toSecondPerson(originalAction);
+            const action = toSecondPerson(originalAction, [
+                $("title").value, $("artist").value,
+                ...($("mode").value === "dj" ? [$("outgoing-title").value, $("outgoing-artist").value] : []),
+                ...readPeople().map(person => person.name)
+            ]);
             const mode = $("mode").value;
             const outgoingTitle = mode === "dj" ? $("outgoing-title").value.trim() : "";
             const outgoingArtist = mode === "dj" ? $("outgoing-artist").value.trim() : "";

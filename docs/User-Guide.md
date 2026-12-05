@@ -1,10 +1,10 @@
 # Resonance — Setup & User Guide
 
-Native Bridge 0.9.4-alpha · Tampermonkey 0.9.3-alpha · Adam Sas
+Native Bridge 0.9.5-alpha · Tampermonkey 0.9.4-alpha · Adam Sas
 
 Add songs, performances, inner music and cinematic soundtracks to NovelAI stories. Requires the companion Tampermonkey script.
 
-This guide covers Native Bridge 0.9.4-alpha and browser companion 0.9.3-alpha. Download the [Native Bridge](../Resonance-Native-Bridge.naiscript) and [browser companion](../Resonance-for-NovelAI.user.js) from this same package. The [test report](TEST-REPORT.md) distinguishes actual live observations from local checks and remaining uncertainty.
+This guide covers Native Bridge 0.9.5-alpha and browser companion 0.9.4-alpha. Download the [Native Bridge](../Resonance-Native-Bridge.naiscript) and [browser companion](../Resonance-for-NovelAI.user.js) from this same package. The [test report](TEST-REPORT.md) distinguishes actual live observations from local checks and remaining uncertainty.
 
 Quick route: [install the Bridge](#03-enable-the-native-bridge-in-novelai), [choose music](#04-find-a-song-and-choose-a-mode), [configure performers](#performer-profiles-festivals-and-past-setlists), [insert and send](#06-write-your-action-and-send), then [follow musical memories](#musical-memory-synchronization). Grounded is optional; see [using both scripts together](#using-resonance-with-grounded).
 
@@ -137,7 +137,7 @@ With lyrics supplied, the Native Bridge asks for one brief, exact lyric fragment
 
 ## 07. Use Resonance on a phone
 
-Use **Native Bridge 0.9.4-alpha** with **Tampermonkey userscript 0.9.3-alpha**. Transfer the supplied files to your phone for setup. Import the Native Bridge file in NovelAI and install the userscript in Tampermonkey.
+Use **Native Bridge 0.9.5-alpha** with **Tampermonkey userscript 0.9.4-alpha**. Transfer the supplied files to your phone for setup. Import the Native Bridge file in NovelAI and install the userscript in Tampermonkey.
 
 **The two parts are installed separately.** The Native Bridge is saved inside NovelAI, at account or story level. Tampermonkey and its Resonance userscript must also be installed in the browser you use on the phone; installing them on your computer does not install them on the phone.
 
@@ -160,7 +160,7 @@ This setup has not yet been validated with Resonance on a physical iPhone.
 
 ### Finish setup in NovelAI
 
-1. Open your story and confirm that **Native Bridge 0.9.4-alpha** is enabled. Use the **User Scripts** window in the goose menu or the Advanced tab. If it is missing, import the supplied `Resonance-Native-Bridge.naiscript` file there. If you saved it as a story script on your computer, open that same story.
+1. Open your story and confirm that **Native Bridge 0.9.5-alpha** is enabled. Use the **User Scripts** window in the goose menu or the Advanced tab. If it is missing, import the supplied `Resonance-Native-Bridge.naiscript` file there. If you saved it as a story script on your computer, open that same story.
 2. Allow **Lorebook editing** when Resonance requests it for musical memory saving.
 3. Select **Text Adventure → DO mode** and reload the whole page. Look for the labeled **Resonance** button in the bottom editor toolbar. On narrow screens it becomes a waveform icon immediately after SAY, in the same row. Wait for the bottom toolbar to finish loading; the button appears only there. Start in a normal browser tab.
 4. Choose a song, optionally add participants, and write your DO action. Tap **Insert**, then NovelAI’s **Send**. The workflow is the same as on a computer.
@@ -175,7 +175,7 @@ The phone panel fits the visible screen area and provides larger touch controls.
 
 *Version 0.7.19-alpha in a local reconstruction of the mobile toolbar inspected on live NovelAI. The launcher collapses to its waveform icon beside SAY without creating a separate Resonance row. The maintainer subsequently confirmed operation in Firefox for Android with Tampermonkey.*
 
-If the icon is still missing, open Tampermonkey’s menu on the NovelAI page and choose **Open Resonance 0.9.3-alpha**. It opens the panel after successful initialization or shows the captured startup error. Report the exact message. If this menu item is missing too, check whether the current userscript is executing in that tab. [Tampermonkey menu command reference](https://www.tampermonkey.net/documentation.php?q=GM_registerMenuCommand).
+If the icon is still missing, open Tampermonkey’s menu on the NovelAI page and choose **Open Resonance 0.9.4-alpha**. It opens the panel after successful initialization or shows the captured startup error. Report the exact message. If this menu item is missing too, check whether the current userscript is executing in that tab. [Tampermonkey menu command reference](https://www.tampermonkey.net/documentation.php?q=GM_registerMenuCommand).
 
 ### What about mobile Chrome?
 
@@ -194,7 +194,7 @@ For Android, use the confirmed Firefox + Tampermonkey setup above. The Safari in
 
 Resonance supplies musical text context for the next generation. Audio playback is not included. Search and lyric availability depend on MusicBrainz and LRCLIB.
 
-**Visible RES_SYNC_BEGIN data or a missing phone button:** update the phone’s Tampermonkey script to 0.9.3-alpha, save it, keep one copy enabled, and reload the entire NovelAI page. The companion supports input and textarea action fields, waits for the editor toolbar and hides valid internal sync packets even while the action field is unavailable.
+**Visible RES_SYNC_BEGIN data or a missing phone button:** update the phone’s Tampermonkey script to 0.9.4-alpha, save it, keep one copy enabled, and reload the entire NovelAI page. The companion supports input and textarea action fields, waits for the editor toolbar and hides valid internal sync packets even while the action field is unavailable.
 
 <small>Resonance screenshots show the real userscript interface rendered locally with fictional sample data. Desktop panel examples show the earlier 0.7.6-alpha interface; the phone panel preview shows 0.7.12-alpha, and the toolbar previews show 0.7.19-alpha. These images are illustrations. Android Firefox + Tampermonkey operation was confirmed separately by the maintainer on 27 November 2026. The live toolbar structure was inspected that day; independent live generation testing has not been performed. Tampermonkey setup instructions link to its official documentation. Setup references checked on 26 November 2026.</small>
 
@@ -224,7 +224,7 @@ New source records and occurrence IDs persist with the story. Managed entries ar
 
 ![The same performance after a later accepted continuation: one memory and two passages](images/Resonance-guide-continuity.png)
 
-*Actual Native Bridge 0.9.4-alpha UI in the separate Text Adventure audit. A passage count records accepted narrative continuations, not seconds of music. An unspecified section stays unspecified until supported by the text.*
+*Actual Native Bridge 0.9.5-alpha UI in the separate Text Adventure audit. A passage count records accepted narrative continuations, not seconds of music. An unspecified section stays unspecified until supported by the text.*
 
 ### A practical memory workflow
 
@@ -263,7 +263,7 @@ Imported festival credits and real-world setlists are reference records. They do
 
 Grounded is optional. When both are enabled, Resonance supplies music/performance context and Grounded supplies NPC, player, perception and time boundaries. Grounded does not turn an imagined soundtrack into audible music or give an absent NPC knowledge of a performance.
 
-Use **Native Bridge 0.9.4-alpha** with the new Grounded response gate. It saves and advances music from the document additions actually accepted at the end of generation, including corrections made by another script. A wholly withheld new musical response must not create an occurrence. If Grounded holds a reply, inspect its **View held reply** control instead of repeatedly inserting the same song. Grounded checking adds its own extra model request and latency; Resonance memory synchronization does not.
+Use **Native Bridge 0.9.5-alpha** with the new Grounded response gate. It saves and advances music from the document additions actually accepted at the end of generation, including corrections made by another script. A wholly withheld new musical response must not create an occurrence. If Grounded holds a reply, inspect its **View held reply** control instead of repeatedly inserting the same song. Grounded checking adds its own extra model request and latency; Resonance memory synchronization does not.
 
 For a practical first test, let a guest musician perform while your protagonist listens. Use separate beginner-vocals and advanced-guitar profiles, save the memory, then continue normally. Inspect both scripts' completion statuses before trying Undo/Redo. Keep development tests in their own story, and preserve a native .story backup before cleanup.
 

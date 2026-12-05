@@ -4,7 +4,7 @@
 
 Bring songs, character performances, DJ transitions, radio, inner music and cinematic scores into NovelAI stories. Resonance supplies musical text context; it does not play audio.
 
-**Native Bridge 0.9.4-alpha · Tampermonkey companion 0.9.3-alpha**
+**Native Bridge 0.9.5-alpha · Tampermonkey companion 0.9.4-alpha**
 
 **[Install the browser companion](https://raw.githubusercontent.com/Calagar/Resonance/main/Resonance-for-NovelAI.user.js)** · **[Download the Native Bridge](https://raw.githubusercontent.com/Calagar/Resonance/main/Resonance-Native-Bridge.naiscript)** · **[Illustrated user guide](docs/User-Guide.md)** · **[What changed](CHANGELOG.md)**
 
@@ -25,7 +25,7 @@ Install both in the same browser and NovelAI account. Existing users should upda
 4. Open Resonance beside **SAY**. On narrow screens the launcher uses a waveform icon. Select a track, choose its mode and configure any performers.
 5. Write your own action, click **Insert**, review the resulting DO command, then press NovelAI's **Send**. Insert prepares the input; Send starts generation.
 
-If you use the native Code tab, the [editor-only Bridge](Resonance-Native-Bridge-EDITOR-ONLY.js) contains the complete code without the import manifest. Set the Info version to `0.9.4-alpha` after replacing the full body.
+If you use the native Code tab, the [editor-only Bridge](Resonance-Native-Bridge-EDITOR-ONLY.js) contains the complete code without the import manifest. Set the Info version to `0.9.5-alpha` after replacing the full body.
 
 See the [desktop and phone setup guide](docs/User-Guide.md). Earlier Firefox/Android setup was maintainer-confirmed; the latest full mobile matrix and iPhone Safari setup have not been independently revalidated in this release audit.
 
