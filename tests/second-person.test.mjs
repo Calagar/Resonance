@@ -35,4 +35,13 @@ const cases = [
 ];
 for (const [input, expected] of cases) assert.equal(toSecondPerson(input), expected, input);
 
-console.log('PASS: 23 DO narration conversion cases.');
+const protectedCases = [
+    ['I start singing Stand By Me on stage.', ['Stand By Me', 'Ben E. King'], 'You start singing Stand By Me on stage.'],
+    ["I play Sweet Child O' Mine for Mira.", ["Sweet Child O’ Mine", "Guns N' Roses"], "You play Sweet Child O' Mine for Mira."],
+    ['I hum Love Me Do and my heart races.', ['love me do'], 'You hum Love Me Do and your heart races.'],
+    ['I walk into the old mine and hum.', [], 'You walk into the old mine and hum.'],
+    ['I sing the bridge, i.e. the quiet part, and it is mine.', [], 'You sing the bridge, i.e. the quiet part, and it is yours.']
+];
+for (const [input, phrases, expected] of protectedCases) assert.equal(toSecondPerson(input, phrases), expected, input);
+
+console.log('PASS: 28 DO narration conversion cases, including protected song titles.');

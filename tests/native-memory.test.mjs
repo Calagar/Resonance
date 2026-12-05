@@ -24,6 +24,7 @@ async function runtime(options = {}) {
     const permissionRequests = [];
     let permission = options.permission ?? true;
     let panel;
+    let messageHandler;
     const historyWrites = [];
     const historyReads = [];
     let sequence = 0;
@@ -64,6 +65,7 @@ async function runtime(options = {}) {
                 }
             },
             hooks: { register: (name, handler) => hooks.set(name, handler) },
+            messaging: { onMessage: handler => { messageHandler = handler; return 'subscription'; } },
             ui: {
                 register: async ([value]) => { panel = value; },
                 toast: async (message, settings) => {
@@ -134,7 +136,9 @@ async function runtime(options = {}) {
     };
     return { begin, respond, finish, hooks, storage, story, history, entries, categories, notices, permissionRequests, documentRows,
         normalStart, normalFinish, historyWrites, historyReads,
-        adopt: () => panel.content.find(part => part.text === 'Adopt earlier Resonance memories').callback() };
+        adopt: () => panel.content.find(part => part.text === 'Adopt earlier Resonance memories').callback(),
+        button: text => panel.content.find(part => part.text === text).callback(),
+        message: (data, fromScriptId = 'ad2508a3-f41d-4354-a3ba-835b2e610b32') => messageHandler?.({ data, fromScriptId }) };
 }
 
 test('the DO input retains the music reference and single-line formatting', async () => {
@@ -365,14 +369,40 @@ test('history errors other than a missing node remain visible', async () => {
 });
 
 test('a performance can retain the Grounded story clock without inventing a real-world date', async () => {
-    const history = new Map([['grounded.clock.v1', { base: { date: '', minute: null, elapsed: 0, calendarMonths: 12 }, records: [] }]]);
+    // Script storage is isolated, so Grounded shares its clock as a message rather than through history storage.
+    const history = new Map([['grounded.clock.v1', { base: { date: '1999-01-01', minute: 60, elapsed: 0 }, records: [] }]]);
     const app = await runtime({ history });
+    app.message({ type: 'grounded.clock.v1', time: { date: '', minute: null, elapsed: 0, calendarMonths: 12 } });
     await app.begin();
     app.respond(['Mira plays again after a year in the city.'], true);
     await app.finish();
     const entry = [...app.entries.values()][0];
     assert.match(entry.text, /Grounded clock at recording:.*12 additional calendar months/);
     assert.match(entry.text, /exact days unspecified/);
+    assert.doesNotMatch(entry.text, /1999-01-01/);
+});
+
+test('retry after reload restores the music event when memory saving is off', async () => {
+    const first = await runtime();
+    await first.begin(false);
+    first.respond(['The original performance.'], true);
+    await first.finish();
+    assert.equal(first.entries.size, 0);
+    const reloaded = await runtime(first);
+    reloaded.documentRows.pop();
+    await reloaded.hooks.get('onHistoryNavigated')({ cause: 'retry', previousNodeId: 42 });
+    assert.equal(reloaded.storage.get('res.active')?.title, 'Fixture composition');
+});
+
+test('character detection ignores English "no", historical ages and keeps Hungarian nő profiles', async () => {
+    const entries = new Map([
+        ['place', { id: 'place', displayName: 'Valdoria', keys: ['Valdoria'], text: 'Valdoria is no longer a united realm. It has old roads, tall towers and a dark age behind it. No one rules it.' }],
+        ['person', { id: 'person', displayName: 'Kata', keys: ['Kata'], text: 'Kata egy nő. Személyiség: kedves és kíváncsi. Kor: 28 years old.' }]
+    ]);
+    const app = await runtime({ entries });
+    await app.button('Refresh characters');
+    const payload = JSON.parse(app.storage.get('res.characters').slice('RES_SYNC_BEGIN:'.length, -':RES_SYNC_END'.length));
+    assert.deepEqual(payload.entries.map(entry => entry.name), ['Kata']);
 });
 
 test('retrying a later ordinary continuation does not restore an older music event', async () => {

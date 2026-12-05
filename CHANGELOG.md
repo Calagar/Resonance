@@ -1,5 +1,16 @@
 # Changelog
 
+## Native Bridge 0.9.5-alpha + companion 0.9.4-alpha — fixes
+
+Update both components. Tampermonkey only offers the companion update because its version number changed.
+
+- Companion: DO actions keep the selected song title, artist, outgoing track and performer names unchanged when converting to second person ("Stand By Me" no longer becomes "Stand By You"). Place nouns such as "the old mine" and the abbreviation "i.e." are also kept.
+- Bridge: receive the Grounded story clock through script messaging. Script storage is separate per script, so the previous lookup never found Grounded's clock. Requires the matching Grounded update.
+- Bridge: character detection no longer treats English "no" (Hungarian "nő" without accents) or historical ages ("a dark age") as person evidence, so places are not offered as performers. Hungarian "nő" and "férfi" are still recognized.
+- Bridge: Retry restores the music event after a page reload even when musical memory saving is off.
+- Bridge: keep at most 30 stored versions per musical memory occurrence instead of growing without limit.
+- Bridge: the random radio toast uses an explicit status type, and an ongoing performance always clears its per-turn bookkeeping.
+
 ## Native Bridge 0.9.4-alpha + companion 0.9.3-alpha — 2026-12-04
 
 This release promotes the tested Native Bridge 0.9.4-dev.3 implementation with an alpha version label and publishes companion 0.9.3-alpha. The previous public pairing was companion 0.9.1-alpha / Native Bridge 0.9.0-alpha. Update both components.

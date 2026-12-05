@@ -3,20 +3,20 @@ compatibilityVersion: naiscript-1.0
 id: e3f3ec95-e408-4737-8432-b6479d1f9ec6
 name: Resonance — Native Bridge
 createdAt: 1795678597704
-updatedAt: 1796285894194
-version: 0.9.4-alpha
+updatedAt: 1796464345541
+version: 0.9.5-alpha
 author: Adam Sas
 description: Add real songs, character performances and musical memories to NovelAI. Requires the companion Tampermonkey script.
 memoryLimit: 128
 ---*/
 
 // Resonance — Native Bridge
-// Version: 0.9.4-alpha
+// Version: 0.9.5-alpha
 // Author: Adam Sas
 // Copyright (c) 2026 Adam Sas. All rights reserved.
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 
-const VERSION = "0.9.4-alpha";
+const VERSION = "0.9.5-alpha";
 const PANEL = "res.panel";
 const SYNC = "res.characters";
 const STATUS = "res.status";
@@ -102,11 +102,22 @@ const MEMORY_INDEX = "res.memories.index.v2";
 const MEMORY_RECORD = "res.memories.record.v2.";
 const MEMORY_LAST = "res.memories.last.v2";
 const MEMORY_OWNER = "[RESONANCE_MEMORY_V2:";
+const MEMORY_VERSION_LIMIT = 30;
 let memoryOccurrence = "";
 let previousOccurrence = "";
 let memorySourceBefore: Map<number, string> | null = null;
 let memoryQueue: Promise<void> = Promise.resolve();
 let memoryNormalRun: { id: string; text: string; sawText: boolean; final: boolean } | null = null;
+let groundedStoryTime: any = null;
+
+try {
+    api.v1.messaging?.onMessage?.((message: any) => {
+        const data = message?.data;
+        if (data?.type === "grounded.clock.v1" && data.time && typeof data.time === "object") groundedStoryTime = data.time;
+    });
+} catch (error) {
+    api.v1.log("[RES] Grounded clock messages unavailable: " + (error as any)?.message);
+}
 
 type MemorySource = { sectionId: number; offset: number; text: string };
 type MusicalMemory = { occurrence: string; entryId: string; sources: MemorySource[]; entry: any;
@@ -490,7 +501,7 @@ const WORLD_TITLE =
     /\b(world rules|game rules|narrative rules|game mechanics|magic system|combat system|power scaling|power scale|worldbuilding|glossary|timeline|economy|currency|residency|infrastructure|geography|social structure|musical memories|musical scene|government|leadership|federation|kingdom|empire|republic|guild|council|organization|faction)\b/i;
 
 const PERSONAL_IDENTITY =
-    /\b(man|woman|boy|girl|person|individual|human|humanoid|adventurer|warrior|soldier|knight|mage|wizard|witch|healer|doctor|teacher|student|merchant|assassin|priest|priestess|princess|prince|king|queen|emperor|empress|captain|commander|detective|scientist|engineer|musician|singer|maid|butler|elf|dwarf|demon|angel|vampire|werewolf|dragon|fairy|spirit|ghost|android|robot|artificial intelligence|sentient being|deity|goddess|god|monster|slime|oni|goblin|orc|beastman|alien|ferfi|no|fiu|lany|ember|harcos|gyogyito|varazslo|sarkany|demon|herceg|hercegno)\b/i;
+    /\b(man|woman|boy|girl|person|individual|human|humanoid|adventurer|warrior|soldier|knight|mage|wizard|witch|healer|doctor|teacher|student|merchant|assassin|priest|priestess|princess|prince|king|queen|emperor|empress|captain|commander|detective|scientist|engineer|musician|singer|maid|butler|elf|dwarf|demon|angel|vampire|werewolf|dragon|fairy|spirit|ghost|android|robot|artificial intelligence|sentient being|deity|goddess|god|monster|slime|oni|goblin|orc|beastman|alien|ferfi|fiu|lany|ember|harcos|gyogyito|varazslo|sarkany|demon|herceg|hercegno)\b/i;
 
 const WORLD_IDENTITY =
     /\b(city|town|village|country|nation|kingdom|empire|republic|federation|continent|region|planet|forest|mountain|river|building|castle|dungeon|school|academy|organization|guild|faction|army|council|religion|currency|language|weapon|artifact|item|object|ability|skill|spell|technique|system|mechanic|rule|concept|event|species|race|varos|orszag|kiralysag|szervezet|kepesseg|targy|szabaly)\b/i;
@@ -511,13 +522,15 @@ const CHARACTER_SIGNALS = [
     {
         label: "Age",
         pattern:
-            /\b(age|aged|years old|year old|eletkor|edad|alter)\b/i,
+            /\bage\s*[:=]|\b(aged|years old|year old|eletkor|edad)\b|\balter\s*[:=]/i,
         points: 2
     },
     {
         label: "Gender",
         pattern:
-            /\b(gender|sex|pronouns|male|female|nonbinary|non binary|genderless|agender|ferfi|no|nemtelen)\b/i,
+            /\b(gender|sex|pronouns|male|female|nonbinary|non binary|genderless|agender|ferfi|nemtelen)\b/i,
+        // Hungarian "nő" is matched before accents are removed, so English "no" is not a gender signal.
+        raw: /(?<![\p{L}\p{N}])nő(?![\p{L}\p{N}])/iu,
         points: 2
     },
     {
@@ -897,16 +910,15 @@ function detectCharacter(
     // MAIN SUBJECT ANALYSIS
     // ======================================
 
-    const subject = normalize(
-        getSubjectDescription(
-            text,
-            originalTitle,
-            name
-        )
+    const rawSubject = getSubjectDescription(
+        text,
+        originalTitle,
+        name
     );
+    const subject = normalize(rawSubject);
 
     const subjectIsPerson =
-        PERSONAL_IDENTITY.test(subject);
+        PERSONAL_IDENTITY.test(subject) || /(?<![\p{L}\p{N}])(?:nő|férfi)(?![\p{L}\p{N}])/iu.test(rawSubject);
 
     const subjectIsWorld =
         WORLD_IDENTITY.test(subject);
@@ -968,7 +980,7 @@ function detectCharacter(
 
     for (const signal of CHARACTER_SIGNALS) {
 
-        if (signal.pattern.test(normalizedText)) {
+        if (signal.pattern.test(normalizedText) || !!(signal as { raw?: RegExp }).raw?.test(text)) {
 
             add(
                 signal.points,
@@ -1714,8 +1726,8 @@ async function saveMemory(
     const prior = await api.v1.storyStorage.get(MEMORY_RECORD + occurrence) as MusicalMemory | undefined;
     const location = prior?.location && /^\s*\[\s*(?:Location|Place|Scene)\s*:/i.test(prior.location) ? prior.location
         : headers.find(source => /^\s*\[\s*(?:Location|Place|Scene)\s*:/i.test(source.text))?.text || "Location and story time unspecified";
-    const groundedClock = await api.v1.historyStorage.get("grounded.clock.v1", historyNode);
-    const groundedTime = groundedClock?.records?.[groundedClock.records.length - 1]?.after || groundedClock?.base;
+    // Script storage is isolated per script, so Grounded shares its clock through the messaging API.
+    const groundedTime = groundedStoryTime;
     const clockParts: string[] = [];
     if (typeof groundedTime?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(groundedTime.date)) clockParts.push(groundedTime.date);
     if (Number.isInteger(groundedTime?.day) && groundedTime.day >= 1) clockParts.push("Day " + groundedTime.day);
@@ -1805,6 +1817,8 @@ async function saveMemory(
     if (!versions.some(version => JSON.stringify(version.sources) === JSON.stringify(sources) && version.entry.text === entry.text)) {
         versions.push({ sources, entry });
     }
+    // Each accepted passage stores a full entry copy for undo; keep the recent history bounded.
+    if (versions.length > MEMORY_VERSION_LIMIT) versions.splice(0, versions.length - MEMORY_VERSION_LIMIT);
     const record: MusicalMemory = { occurrence, entryId, sources, entry, versions, location };
     await api.v1.storyStorage.set(MEMORY_RECORD + occurrence, record);
     const previousIndex = await api.v1.storyStorage.get(MEMORY_INDEX);
@@ -1931,7 +1945,7 @@ api.v1.hooks.register(
                     await api.v1.storyStorage.set(RADIO_SEED, 0);
                 }
                 radioRun = null;
-                await notifyStatus(enabled ? "Random radio on for this story" : "Random radio off");
+                await notifyStatus(enabled ? "Random radio on for this story" : "Random radio off", "success");
             } catch (error) {
                 await notifyStatus(errorText(error), "error");
             }
@@ -2215,6 +2229,7 @@ api.v1.hooks.register(
         const ongoing = performanceRun && performanceRun.id === continuityId ? performanceRun : null;
         if (ongoing && !active) {
             performanceRun = null;
+            memoryNormalRun = null;
             if (ongoing.final && hasNarrativeResponse(ongoing.text)) await api.v1.historyStorage.set(MEMORY_LAST, null, historyNode);
             if (ongoing.final && hasNarrativeResponse(ongoing.text) && ongoing.before) {
                 try {
@@ -2269,6 +2284,8 @@ api.v1.hooks.register(
                     const state = advancePerformance(null, event, occurrence, narrative, sourceBefore, document);
                     await api.v1.historyStorage.set(PERFORMANCE_KEY, state.ended ? null : state, historyNode);
                     await showPerformance(state.ended ? null : state);
+                    // Retry restores the music event from this node, also after a reload and without saved memories.
+                    if (!event.saveMemory) await api.v1.historyStorage.set(MEMORY_LAST, { event, occurrence }, historyNode);
                 }
             }
 
@@ -2483,7 +2500,7 @@ log("Native bridge initialized");
 log("Universal Character Detection Engine ready");
 
 // Resonance — Native Bridge
-// Version: 0.9.4-alpha
+// Version: 0.9.5-alpha
 // Music. Characters. Memories.
 // Author: Adam Sas
 // Copyright (c) 2026 Adam Sas. All rights reserved.
